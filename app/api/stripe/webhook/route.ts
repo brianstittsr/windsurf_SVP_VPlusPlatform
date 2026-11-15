@@ -3,6 +3,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { stripe } from "@/lib/stripe";
 import { adminDb } from "@/lib/firebase-admin";
 import { COLLECTIONS, type InvoiceDoc, type LmsProductDoc, type OrderDoc, type PaymentDoc, type TeamMemberDoc } from "@/lib/schema";
+import { sendEnrollmentConfirmation } from "@/lib/lms-notifications";
 import type Stripe from "stripe";
 
 function stripeId(value: string | Stripe.PaymentIntent | null | undefined): string {
@@ -139,6 +140,28 @@ async function fulfillRegistrationOrder(session: Stripe.Checkout.Session): Promi
     createdAt: timestamp,
   });
   await batch.commit();
+
+  const newEnrollmentCourseIds = enrollmentRefs
+    .filter((ref): ref is NonNullable<typeof ref> => Boolean(ref))
+    .map((ref) => ref.id.slice(`order_${orderId}_`.length));
+  if (newEnrollmentCourseIds.length > 0) {
+    const memberSnap = await adminDb!.collection(COLLECTIONS.TEAM_MEMBERS).doc(order.studentId).get();
+    const to = memberSnap.get("emailPrimary") || memberSnap.get("email") || session.customer_details?.email || "";
+    const learnerName = [memberSnap.get("firstName"), memberSnap.get("lastName")]
+      .filter((v): v is string => typeof v === "string" && v.length > 0)
+      .join(" ") || to;
+    const origin = process.env.NEXT_PUBLIC_APP_URL || "";
+    await Promise.all(newEnrollmentCourseIds.map(async (courseId) => {
+      const courseSnap = await adminDb!.collection(COLLECTIONS.COURSES).doc(courseId).get();
+      if (!courseSnap.exists || !to) return;
+      await sendEnrollmentConfirmation({
+        to,
+        learnerName,
+        courseTitle: courseSnap.get("title") || "Your course",
+        courseUrl: `${origin}/portal/my-courses/${courseId}`,
+      }).catch((e) => console.error("[stripe-webhook] enrollment email failed:", e));
+    }));
+  }
 }
 
 async function fulfillProAccessSession(session: Stripe.Checkout.Session): Promise<void> {

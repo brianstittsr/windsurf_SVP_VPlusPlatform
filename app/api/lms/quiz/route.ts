@@ -11,17 +11,22 @@ import {
   parseQuizContent,
   recalcEnrollmentProgress,
   requireLearner,
+  selectQuizQuestions,
   setLessonCompleteServer,
+  type ParsedQuiz,
 } from "@/lib/lms-server";
 import { LMS_COLLECTIONS, type LessonDoc } from "@/lib/firebase-lms";
 
 export const dynamic = "force-dynamic";
+
+const QUIZ_ATTEMPTS = "lms_quiz_attempts";
 
 const submitSchema = z.object({
   lessonId: z.string().min(1).max(120),
   courseId: z.string().min(1).max(120),
   enrollmentId: z.string().min(1).max(120),
   answers: z.array(z.number().int().min(0).max(25)).min(1).max(100),
+  seed: z.string().min(1).max(64).optional(),
 });
 
 function handleError(error: unknown): NextResponse {
@@ -39,14 +44,37 @@ async function loadQuizLesson(lessonId: string) {
   return { id: snap.id, ...(snap.data() as Omit<LessonDoc, "id">) };
 }
 
+/** Prior submitted attempts for this learner+lesson. */
+async function countAttempts(studentId: string, lessonId: string): Promise<number> {
+  const db = requireAdminDb();
+  const snap = await db
+    .collection(QUIZ_ATTEMPTS)
+    .where("studentId", "==", studentId)
+    .where("lessonId", "==", lessonId)
+    .get();
+  return snap.size;
+}
+
+/** Per-quiz cap wins over the course-level maxAttempts; 0 means unlimited. */
+async function resolveMaxAttempts(quiz: ParsedQuiz, courseId: string): Promise<number> {
+  if (quiz.maxAttempts && quiz.maxAttempts > 0) return quiz.maxAttempts;
+  const db = requireAdminDb();
+  const courseSnap = await db.collection(LMS_COLLECTIONS.COURSES).doc(courseId).get();
+  const courseMax = (courseSnap.data()?.maxAttempts as number | undefined) ?? 0;
+  return courseMax > 0 ? courseMax : 0;
+}
+
 /**
- * GET /api/lms/quiz?lessonId= — return the quiz questions WITHOUT answers
- * (correctAnswer/explanation stripped). Scoring happens server-side only.
+ * GET /api/lms/quiz?lessonId=&seed= — return the quiz questions WITHOUT
+ * answers (correctAnswer/explanation stripped), in the order derived from
+ * `seed` for randomized exams. Scoring happens server-side only.
  */
 export async function GET(request: NextRequest) {
   try {
-    await requireLearner(request);
+    const learner = await requireLearner(request);
     const lessonId = request.nextUrl.searchParams.get("lessonId");
+    const seed = request.nextUrl.searchParams.get("seed") ?? undefined;
+    const courseId = request.nextUrl.searchParams.get("courseId") ?? "";
     if (!lessonId) {
       return NextResponse.json({ error: "lessonId is required" }, { status: 400 });
     }
@@ -57,11 +85,21 @@ export async function GET(request: NextRequest) {
     }
 
     const quiz = parseQuizContent(lesson.textContent);
+    const served = selectQuizQuestions(quiz, seed);
+    const [maxAttempts, attemptsUsed] = await Promise.all([
+      courseId ? resolveMaxAttempts(quiz, courseId) : Promise.resolve(quiz.maxAttempts ?? 0),
+      countAttempts(learner.learnerId, lessonId),
+    ]);
+
     return NextResponse.json({
       data: {
         title: quiz.title ?? lesson.title,
         passingScore: quiz.passingScore,
-        questions: quiz.questions.map((q) => ({
+        randomize: quiz.randomize,
+        maxAttempts: maxAttempts || null,
+        attemptsUsed,
+        attemptsRemaining: maxAttempts > 0 ? Math.max(0, maxAttempts - attemptsUsed) : null,
+        questions: served.map((q) => ({
           id: q.id,
           question: q.question,
           options: q.options,
@@ -76,7 +114,7 @@ export async function GET(request: NextRequest) {
 /**
  * POST /api/lms/quiz — submit answers, score server-side, store the attempt,
  * and mark the lesson complete when passed. Questions/answers are never
- * trusted from the client.
+ * trusted from the client; the served order is re-derived from `seed`.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -85,7 +123,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid quiz submission" }, { status: 400 });
     }
-    const { lessonId, courseId, enrollmentId, answers } = parsed.data;
+    const { lessonId, courseId, enrollmentId, answers, seed } = parsed.data;
 
     const enrollment = await getEnrollmentById(enrollmentId);
     if (!enrollment || enrollment.courseId !== courseId) {
@@ -105,22 +143,42 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Quiz has no questions" }, { status: 422 });
     }
 
+    const [maxAttempts, attemptsUsed] = await Promise.all([
+      resolveMaxAttempts(quiz, courseId),
+      countAttempts(learner.learnerId, lessonId),
+    ]);
+    if (maxAttempts > 0 && attemptsUsed >= maxAttempts) {
+      return NextResponse.json(
+        { error: `Maximum attempts reached (${maxAttempts})`, data: { maxAttempts, attemptsUsed } },
+        { status: 429 }
+      );
+    }
+
+    // Score against the served order, re-derived from the attempt seed.
+    const served = selectQuizQuestions(quiz, seed);
+    if (answers.length !== served.length) {
+      return NextResponse.json({ error: "Answer count does not match the quiz" }, { status: 400 });
+    }
+
     let correct = 0;
-    quiz.questions.forEach((q, i) => {
+    served.forEach((q, i) => {
       if (answers[i] === q.correctAnswer) correct += 1;
     });
-    const score = Math.round((correct / quiz.questions.length) * 100);
+    const score = Math.round((correct / served.length) * 100);
     const passed = score >= quiz.passingScore;
 
     const db = requireAdminDb();
-    const attemptRef = db.collection("lms_quiz_attempts").doc();
+    const attemptRef = db.collection(QUIZ_ATTEMPTS).doc();
     await attemptRef.set({
       id: attemptRef.id,
       studentId: enrollment.studentId,
       lessonId,
       courseId,
       enrollmentId,
-      questions: quiz.questions.map((q) => ({
+      attemptNumber: attemptsUsed + 1,
+      seed: seed ?? null,
+      servedQuestionIds: served.map((q) => q.id),
+      questions: served.map((q) => ({
         id: q.id,
         question: q.question,
         options: q.options,
@@ -129,7 +187,7 @@ export async function POST(request: NextRequest) {
       })),
       answers,
       score,
-      totalQuestions: quiz.questions.length,
+      totalQuestions: served.length,
       passed,
       passingScore: quiz.passingScore,
       startedAt: Timestamp.now(),
@@ -159,13 +217,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       data: {
         attemptId: attemptRef.id,
+        attemptNumber: attemptsUsed + 1,
+        maxAttempts: maxAttempts || null,
+        attemptsRemaining: maxAttempts > 0 ? Math.max(0, maxAttempts - attemptsUsed - 1) : null,
         score,
         passed,
         passingScore: quiz.passingScore,
         correctCount: correct,
-        totalQuestions: quiz.questions.length,
+        totalQuestions: served.length,
         answers,
-        questions: quiz.questions.map((q) => ({
+        questions: served.map((q) => ({
           id: q.id,
           question: q.question,
           options: q.options,

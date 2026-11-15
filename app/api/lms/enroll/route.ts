@@ -5,6 +5,7 @@ import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { lmsApiError, requireLmsActor } from "@/lib/lms-api-auth";
 import { COLLECTIONS, type CourseDoc, type OrderDoc } from "@/lib/schema";
+import { sendEnrollmentConfirmation } from "@/lib/lms-notifications";
 
 const bodySchema = z.object({
   courseId: z.string().min(1).max(160),
@@ -82,6 +83,11 @@ export async function POST(req: NextRequest) {
       courseId: course.id,
       status: "active",
       progressPercent: 0,
+      progressPercentage: 0,
+      completedAt: null,
+      lastAccessedAt: null,
+      certificateIssuedAt: null,
+      certificateId: null,
       enrolledAt: now,
       orderId: orderRef.id,
       paymentId: orderRef.id,
@@ -95,6 +101,19 @@ export async function POST(req: NextRequest) {
       metadata: { courseId: course.id, orderId: orderRef.id },
       createdAt: now,
     });
+
+    const memberSnap = await adminDb.collection(COLLECTIONS.TEAM_MEMBERS).doc(actor.studentId).get();
+    const learnerName = [memberSnap.get("firstName"), memberSnap.get("lastName")]
+      .filter((v): v is string => typeof v === "string" && v.length > 0)
+      .join(" ") || actor.email;
+    const origin = process.env.NEXT_PUBLIC_APP_URL || "";
+    void sendEnrollmentConfirmation({
+      to: memberSnap.get("emailPrimary") || actor.email,
+      learnerName,
+      courseTitle: course.title,
+      courseUrl: `${origin}/portal/my-courses/${course.id}`,
+    }).catch((e) => console.error("[enroll] confirmation email failed:", e));
+
     return NextResponse.json({ data: { enrollmentId: enrollmentRef.id } }, { status: 201 });
   } catch (error) {
     return lmsApiError(error);

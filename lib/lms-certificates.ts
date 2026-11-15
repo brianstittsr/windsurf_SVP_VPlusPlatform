@@ -2,6 +2,7 @@ import { randomInt, randomUUID, createHash } from "crypto";
 import { Timestamp } from "firebase-admin/firestore";
 import { adminDb, adminStorage } from "@/lib/firebase-admin";
 import { createCertificatePdfBytes } from "@/lib/certificate-pdf";
+import { sendCertificateIssuedEmail } from "@/lib/lms-notifications";
 import { COLLECTIONS, type CertificateDoc, type EnrollmentDoc, type StudentDocumentDoc } from "@/lib/schema";
 
 export interface CertificateIssueResult {
@@ -86,7 +87,8 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
 
   const studentSnap = await adminDb.collection(COLLECTIONS.TEAM_MEMBERS).doc(enrollment.studentId).get();
   if (!studentSnap.exists) return { status: "not_eligible" };
-  const student = studentSnap.data() as { firstName?: string; lastName?: string; firebaseUid?: string };
+  const student = studentSnap.data() as { firstName?: string; lastName?: string; firebaseUid?: string; emailPrimary?: string; email?: string };
+  const studentEmail = student.emailPrimary || student.email || "";
   const firebaseUid = enrollment.firebaseUid || student.firebaseUid || "";
   const now = Timestamp.now();
   const certRef = adminDb.collection(COLLECTIONS.CERTIFICATES).doc();
@@ -142,5 +144,16 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
     metadata: { enrollmentId: enrollment.id, courseId: enrollment.courseId, automatic: true },
     createdAt: now,
   });
+  if (studentEmail) {
+    const origin = process.env.NEXT_PUBLIC_APP_URL || "";
+    void sendCertificateIssuedEmail({
+      to: studentEmail,
+      learnerName: certData.studentName || "Learner",
+      courseTitle: course.title,
+      certificateNumber: certData.certificateNumber,
+      certificateUrl: `${origin}/certificate/${certRef.id}`,
+    }).catch((e) => console.error("[certificates] notification failed:", e));
+  }
+
   return { status: "issued", certificateId: certRef.id, certificateNumber: certData.certificateNumber, publicCredentialId: certData.publicCredentialId };
 }

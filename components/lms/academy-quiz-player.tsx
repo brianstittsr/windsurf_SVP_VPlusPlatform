@@ -42,6 +42,10 @@ interface DisplayQuestion {
 interface DisplayQuiz {
   title: string;
   passingScore: number;
+  randomize?: boolean;
+  maxAttempts?: number | null;
+  attemptsUsed?: number;
+  attemptsRemaining?: number | null;
   questions: DisplayQuestion[];
 }
 
@@ -66,6 +70,7 @@ export function QuizPlayer({
   const [result, setResult] = useState<ReviewResult | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [seed, setSeed] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
     loadQuiz();
@@ -75,7 +80,7 @@ export function QuizPlayer({
   const loadQuiz = async () => {
     setLoading(true);
     try {
-      const data = await getQuizForLesson(lessonId);
+      const data = await getQuizForLesson(lessonId, { courseId, seed });
       setQuiz(data);
       setAnswers(new Array(data.questions.length).fill(null));
 
@@ -134,6 +139,7 @@ export function QuizPlayer({
         courseId,
         enrollmentId,
         answers: answers.map((a) => a as number),
+        seed,
       });
 
       setResult({
@@ -142,6 +148,11 @@ export function QuizPlayer({
         answers: answers.map((a) => a as number),
         questions: attempt.questions,
       });
+      setQuiz((prev) =>
+        prev
+          ? { ...prev, attemptsUsed: attempt.attemptNumber, attemptsRemaining: attempt.attemptsRemaining }
+          : prev
+      );
       setShowResults(true);
 
       if (attempt.passed) {
@@ -159,10 +170,12 @@ export function QuizPlayer({
   };
 
   const handleRetry = () => {
+    // New seed → fresh randomized order and refreshed attempt counters
+    setSeed(crypto.randomUUID());
     setShowResults(false);
     setResult(null);
     setCurrentQuestionIndex(0);
-    setAnswers(new Array(quiz?.questions.length || 0).fill(null));
+    void loadQuiz();
   };
 
   if (loading) {
@@ -277,10 +290,17 @@ export function QuizPlayer({
         {/* Retry Button */}
         {!result.passed && (
           <div className="text-center">
-            <Button onClick={handleRetry} size="lg">
-              <RotateCcw className="h-4 w-4 mr-2" />
-              Try Again
-            </Button>
+            {quiz.attemptsRemaining != null && quiz.attemptsRemaining <= 0 ? (
+              <p className="text-muted-foreground">
+                You have used all {quiz.maxAttempts} attempts for this exam. Please contact your instructor if you need a reset.
+              </p>
+            ) : (
+              <Button onClick={handleRetry} size="lg">
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Try Again
+                {quiz.attemptsRemaining != null && ` (${quiz.attemptsRemaining} ${quiz.attemptsRemaining === 1 ? "attempt" : "attempts"} left)`}
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -304,6 +324,7 @@ export function QuizPlayer({
         <Progress value={progress} className="h-2" />
         <p className="text-sm text-muted-foreground mt-2">
           Passing score: {quiz.passingScore}%
+          {quiz.maxAttempts != null && ` · Attempt ${(quiz.attemptsUsed ?? 0) + 1} of ${quiz.maxAttempts}`}
         </p>
       </div>
 

@@ -266,6 +266,12 @@ export interface ParsedQuiz {
   title?: string;
   passingScore: number;
   questions: QuizQuestionServer[];
+  /** Per-quiz attempt cap (markdown `Max Attempts: N`); course.maxAttempts is the fallback */
+  maxAttempts?: number;
+  /** Serve questions in a randomized per-attempt order (`Randomize: true`) */
+  randomize: boolean;
+  /** Serve a random subset of N questions from the pool (`Questions: N`) */
+  questionCount?: number;
 }
 
 /**
@@ -277,6 +283,9 @@ export function parseQuizContent(textContent: string): ParsedQuiz {
   const questions: QuizQuestionServer[] = [];
   let passingScore = 70;
   let title: string | undefined;
+  let maxAttempts: number | undefined;
+  let randomize = false;
+  let questionCount: number | undefined;
   let current: Partial<QuizQuestionServer> | null = null;
   let qNum = 0;
 
@@ -294,6 +303,23 @@ export function parseQuizContent(textContent: string): ParsedQuiz {
     const scoreMatch = trimmed.match(/Passing Score:\s*(\d+)%/i);
     if (scoreMatch) {
       passingScore = parseInt(scoreMatch[1], 10);
+      continue;
+    }
+
+    const attemptsMatch = trimmed.match(/Max Attempts:\s*(\d+)/i);
+    if (attemptsMatch) {
+      maxAttempts = parseInt(attemptsMatch[1], 10);
+      continue;
+    }
+
+    if (/^Randomize(?:\s+Questions)?:\s*(true|yes)/i.test(trimmed)) {
+      randomize = true;
+      continue;
+    }
+
+    const countMatch = trimmed.match(/^Questions:\s*(\d+)/i);
+    if (countMatch) {
+      questionCount = parseInt(countMatch[1], 10);
       continue;
     }
 
@@ -330,5 +356,40 @@ export function parseQuizContent(textContent: string): ParsedQuiz {
   }
   flush();
 
-  return { title, passingScore, questions };
+  return { title, passingScore, questions, maxAttempts, randomize, questionCount };
+}
+
+/**
+ * Deterministic per-attempt question ordering: shuffles when the quiz
+ * requests randomization, then truncates to questionCount if the pool
+ * is larger. Same inputs → same order, so POST can re-derive the
+ * served set from the client's seed.
+ */
+export function selectQuizQuestions(
+  quiz: ParsedQuiz,
+  seed?: string
+): QuizQuestionServer[] {
+  let questions = quiz.questions;
+  if (quiz.randomize && seed) {
+    // mulberry32 — small deterministic PRNG seeded from a string hash
+    let h = 1779033703;
+    for (let i = 0; i < seed.length; i++) {
+      h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    const rand = () => {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+    questions = [...questions];
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = rand() % (i + 1);
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+  }
+  if (quiz.questionCount && quiz.questionCount > 0 && quiz.questionCount < questions.length) {
+    questions = questions.slice(0, quiz.questionCount);
+  }
+  return questions;
 }

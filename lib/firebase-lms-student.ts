@@ -75,6 +75,9 @@ export interface ProgressResult {
 
 export interface QuizSubmitResult {
   attemptId: string;
+  attemptNumber: number;
+  maxAttempts: number | null;
+  attemptsRemaining: number | null;
   score: number;
   passed: boolean;
   passingScore: number;
@@ -183,19 +186,30 @@ export async function markLessonIncomplete(data: {
 // QUIZ ATTEMPTS
 // ============================================================================
 
-/** Fetch quiz questions for display — answers are stripped server-side. */
-export async function getQuizForLesson(lessonId: string): Promise<{
+/** Fetch quiz questions for display — answers are stripped server-side.
+ *  `seed` pins the served order for randomized exams; reuse it on submit. */
+export async function getQuizForLesson(
+  lessonId: string,
+  options?: { courseId?: string; seed?: string }
+): Promise<{
   title: string;
   passingScore: number;
+  randomize?: boolean;
+  maxAttempts?: number | null;
+  attemptsUsed?: number;
+  attemptsRemaining?: number | null;
   questions: { id: string; question: string; options: string[] }[];
 }> {
-  return authedJson(`/api/lms/quiz?lessonId=${encodeURIComponent(lessonId)}`);
+  const params = new URLSearchParams({ lessonId });
+  if (options?.courseId) params.set("courseId", options.courseId);
+  if (options?.seed) params.set("seed", options.seed);
+  return authedJson(`/api/lms/quiz?${params.toString()}`);
 }
 
 /**
  * Submit quiz answers for server-side scoring. The server parses the
  * authoritative questions from the lesson doc — the client sends only
- * answer indexes.
+ * answer indexes plus the `seed` used when the questions were served.
  */
 export async function submitQuizAttempt(data: {
   userId: string;
@@ -203,6 +217,7 @@ export async function submitQuizAttempt(data: {
   courseId: string;
   enrollmentId: string;
   answers: number[];
+  seed?: string;
 }): Promise<QuizSubmitResult> {
   return authedJson<QuizSubmitResult>("/api/lms/quiz", {
     method: "POST",
@@ -211,6 +226,7 @@ export async function submitQuizAttempt(data: {
       courseId: data.courseId,
       enrollmentId: data.enrollmentId,
       answers: data.answers,
+      seed: data.seed,
     }),
   });
 }
