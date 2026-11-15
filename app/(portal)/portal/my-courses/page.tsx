@@ -177,7 +177,7 @@ export default function MyCoursesPage() {
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredEnrollments.map((enrollment) => (
-            <CourseCard key={enrollment.id} enrollment={enrollment} />
+            <CourseCard key={enrollment.id || `${enrollment.studentId}:${enrollment.courseId}`} enrollment={enrollment} />
           ))}
         </div>
       )}

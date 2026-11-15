@@ -871,7 +871,9 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentDoc[
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as EnrollmentDoc);
+  return snapshot.docs.map(
+    (doc) => ({ id: doc.id, ...doc.data() }) as EnrollmentDoc
+  );
 }
 
 export async function updateLessonProgress(data: {
