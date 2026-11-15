@@ -572,6 +572,8 @@ export interface TeamMemberDoc {
   website?: string;
   role: "admin" | "instructor" | "student";
   status: "active" | "inactive" | "pending";
+  /** True when this teamMembers record represents a linked guardian account. */
+  isGuardian?: boolean;
   isVeteran?: boolean;
   proStatus?: "inactive" | "active" | "canceled" | "past_due";
   proPlanId?: string | null;
@@ -1600,6 +1602,18 @@ export const COLLECTIONS = {
   STUDY_GUIDE_VOCAB: "studyGuideVocab",
   STUDY_GUIDE_META: "studyGuideMeta",
   RATE_LIMITS: "registrationRateLimits",
+  // Course Builder: lesson-level docs (course → module → lesson)
+  COURSE_LESSONS: "courseLessons",
+  // AI lesson / interview session collections
+  GPT_LESSON_SESSIONS: "gptLessonSessions",
+  GPT_LESSON_ASSESSMENTS: "gptLessonAssessments",
+  GPT_LESSON_SCORES: "gptLessonScores",
+  GPT_GUARDIAN_LINKS: "gptGuardianLinks",
+  GPT_SAFETY_INCIDENTS: "gptSafetyIncidents",
+  GPT_LEARNING_EVENTS: "gptLearningEvents",
+  INTERVIEW_SESSIONS: "interviewSessions",
+  INTERVIEW_TURNS: "interviewTurns",
+  LEARNER_PROFILES: "learnerProfiles",
 } as const;
 
 // ============================================================================

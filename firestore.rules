@@ -74,7 +74,11 @@ service cloud.firestore {
       allow write: if false;
     }
     match /courseModules/{docId} {
-      allow read: if isStaff();
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    match /courseLessons/{docId} {
+      allow read: if isAuthenticated();
       allow write: if isAdmin();
     }
     match /courseCategories/{docId} {
@@ -116,6 +120,50 @@ service cloud.firestore {
     match /lessonProgress/{docId} {
       allow read: if isStaff() || isOwner('firebaseUid');
       allow write: if isStaff();
+    }
+    // =========================================================================
+    // AI lesson / interview subsystem — all records are written by server API
+    // routes via the Admin SDK; staff read for review queues and support.
+    // =========================================================================
+    match /gptLessonSessions/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /gptLessonAssessments/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /gptLessonScores/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /gptLearningEvents/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /gptGuardianLinks/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /gptSafetyIncidents/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /interviewSessions/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /interviewTurns/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /learnerProfiles/{docId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+    match /platformSecrets/{docId} {
+      // Server-only secret material (LLM keys). Never client-accessible.
+      allow read, write: if false;
     }
     match /scormRuntime/{docId} {
       allow read: if isStaff() || isOwner('firebaseUid');
