@@ -351,7 +351,7 @@ export async function getCategories(): Promise<CategoryDoc[]> {
   const q = query(categoriesRef, orderBy("sortOrder", "asc"));
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as CategoryDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as CategoryDoc);
 }
 
 export async function updateCategory(
@@ -447,7 +447,7 @@ export async function getCourse(courseId: string): Promise<CourseDoc | null> {
   const docSnap = await getDoc(docRef);
 
   if (!docSnap.exists()) return null;
-  return docSnap.data() as CourseDoc;
+  return { ...docSnap.data(), id: docSnap.id } as CourseDoc;
 }
 
 export async function getCourseBySlug(slug: string): Promise<CourseDoc | null> {
@@ -458,7 +458,7 @@ export async function getCourseBySlug(slug: string): Promise<CourseDoc | null> {
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) return null;
-  return snapshot.docs[0].data() as CourseDoc;
+  return { ...snapshot.docs[0].data(), id: snapshot.docs[0].id } as CourseDoc;
 }
 
 export async function getCourses(options?: {
@@ -496,7 +496,7 @@ export async function getCourses(options?: {
   const snapshot = await getDocs(q);
   
   // Sort by createdAt client-side if we have other filters (avoids composite index requirement)
-  const courses = snapshot.docs.map((doc) => doc.data() as CourseDoc);
+  const courses = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as CourseDoc);
   
   if (constraints.length > 0 && !constraints.some(c => c.type === 'orderBy')) {
     courses.sort((a, b) => b.createdAt.toMillis() - a.createdAt.toMillis());
@@ -585,7 +585,7 @@ export async function getModules(courseId: string): Promise<CourseModuleDoc[]> {
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as CourseModuleDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as CourseModuleDoc);
 }
 
 export async function createLesson(data: {
@@ -655,7 +655,7 @@ export async function getLessons(moduleId: string): Promise<LessonDoc[]> {
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as LessonDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as LessonDoc);
 }
 
 export async function getCourseLessons(courseId: string): Promise<LessonDoc[]> {
@@ -669,7 +669,7 @@ export async function getCourseLessons(courseId: string): Promise<LessonDoc[]> {
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as LessonDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as LessonDoc);
 }
 
 export async function updateLesson(
@@ -707,7 +707,7 @@ export async function getModule(moduleId: string): Promise<CourseModuleDoc | nul
   const docSnap = await getDoc(docRef);
 
   if (!docSnap.exists()) return null;
-  return docSnap.data() as CourseModuleDoc;
+  return { ...docSnap.data(), id: docSnap.id } as CourseModuleDoc;
 }
 
 export async function updateModule(
@@ -778,7 +778,7 @@ export async function getLesson(lessonId: string): Promise<LessonDoc | null> {
   const docSnap = await getDoc(docRef);
 
   if (!docSnap.exists()) return null;
-  return docSnap.data() as LessonDoc;
+  return { ...docSnap.data(), id: docSnap.id } as LessonDoc;
 }
 
 export async function getCourseWithModulesAndLessons(courseId: string): Promise<{
@@ -857,7 +857,7 @@ export async function getEnrollment(
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) return null;
-  return snapshot.docs[0].data() as EnrollmentDoc;
+  return { ...snapshot.docs[0].data(), id: snapshot.docs[0].id } as EnrollmentDoc;
 }
 
 export async function getUserEnrollments(userId: string): Promise<EnrollmentDoc[]> {
@@ -1081,7 +1081,7 @@ export async function getWorkshops(options?: {
   const snapshot = await getDocs(q);
   
   // Sort by scheduledStart client-side if we have other filters (avoids composite index requirement)
-  const workshops = snapshot.docs.map((doc) => doc.data() as WorkshopDoc);
+  const workshops = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as WorkshopDoc);
   
   if (constraints.length > 0 && !constraints.some(c => c.type === 'orderBy')) {
     workshops.sort((a, b) => {
@@ -1211,7 +1211,7 @@ export async function getUserCertificates(userId: string): Promise<CertificateDo
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as CertificateDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as CertificateDoc);
 }
 
 export async function verifyCertificate(
@@ -1228,7 +1228,7 @@ export async function verifyCertificate(
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) return null;
-  return snapshot.docs[0].data() as CertificateDoc;
+  return { ...snapshot.docs[0].data(), id: snapshot.docs[0].id } as CertificateDoc;
 }
 
 // ============================================================================
@@ -1277,7 +1277,7 @@ export async function getUserPoints(userId: string): Promise<UserPointsDoc | nul
   const userPointsSnap = await getDoc(userPointsRef);
 
   if (!userPointsSnap.exists()) return null;
-  return userPointsSnap.data() as UserPointsDoc;
+  return { ...userPointsSnap.data(), id: userPointsSnap.id } as UserPointsDoc;
 }
 
 export async function awardBadge(userId: string, badgeId: string): Promise<void> {
@@ -1307,7 +1307,7 @@ export async function awardBadge(userId: string, badgeId: string): Promise<void>
   const badgeRef = doc(db, LMS_COLLECTIONS.BADGES, badgeId);
   const badgeSnap = await getDoc(badgeRef);
   if (badgeSnap.exists()) {
-    const badge = badgeSnap.data() as BadgeDoc;
+    const badge = { ...badgeSnap.data(), id: badgeSnap.id } as BadgeDoc;
     await awardPoints(userId, badge.pointsAwarded, `badge_${badge.name}`);
   }
 }
@@ -1328,7 +1328,7 @@ export async function getUserBadges(userId: string): Promise<BadgeDoc[]> {
     const badgeRef = doc(db, LMS_COLLECTIONS.BADGES, badgeId);
     const badgeSnap = await getDoc(badgeRef);
     if (badgeSnap.exists()) {
-      badges.push(badgeSnap.data() as BadgeDoc);
+      badges.push({ ...badgeSnap.data(), id: badgeSnap.id } as BadgeDoc);
     }
   }
 
@@ -1372,7 +1372,7 @@ export async function getBadges(): Promise<BadgeDoc[]> {
   const q = query(badgesRef, where("isActive", "==", true));
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as BadgeDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as BadgeDoc);
 }
 
 // ============================================================================
@@ -1426,7 +1426,7 @@ export function subscribeToCourses(
   }
 
   return onSnapshot(q, (snapshot) => {
-    const courses = snapshot.docs.map((doc) => doc.data() as CourseDoc);
+    const courses = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as CourseDoc);
     callback(courses);
   });
 }
@@ -1448,7 +1448,7 @@ export function subscribeToWorkshops(
   }
 
   return onSnapshot(q, (snapshot) => {
-    const workshops = snapshot.docs.map((doc) => doc.data() as WorkshopDoc);
+    const workshops = snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as WorkshopDoc);
     callback(workshops);
   });
 }
@@ -1468,7 +1468,7 @@ export async function getUserPurchases(userId: string): Promise<CoursePurchaseDo
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as CoursePurchaseDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as CoursePurchaseDoc);
 }
 
 export async function getPurchase(purchaseId: string): Promise<CoursePurchaseDoc | null> {
@@ -1478,7 +1478,7 @@ export async function getPurchase(purchaseId: string): Promise<CoursePurchaseDoc
   const docSnap = await getDoc(docRef);
 
   if (!docSnap.exists()) return null;
-  return docSnap.data() as CoursePurchaseDoc;
+  return { ...docSnap.data(), id: docSnap.id } as CoursePurchaseDoc;
 }
 
 export async function hasUserPurchasedCourse(userId: string, courseId: string): Promise<boolean> {
@@ -1504,7 +1504,7 @@ export async function getAllPurchases(): Promise<CoursePurchaseDoc[]> {
   const q = query(purchasesRef, orderBy("createdAt", "desc"));
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as CoursePurchaseDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as CoursePurchaseDoc);
 }
 
 export async function getPurchaseStats(): Promise<{

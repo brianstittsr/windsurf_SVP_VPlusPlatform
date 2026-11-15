@@ -120,7 +120,7 @@ export async function getLessonProgress(
   const snapshot = await getDocs(q);
 
   if (snapshot.empty) return null;
-  return snapshot.docs[0].data() as LessonProgressDoc;
+  return { ...snapshot.docs[0].data(), id: snapshot.docs[0].id } as LessonProgressDoc;
 }
 
 export async function getCourseProgress(
@@ -137,7 +137,7 @@ export async function getCourseProgress(
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as LessonProgressDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as LessonProgressDoc);
 }
 
 /**
@@ -230,7 +230,7 @@ export async function getQuizAttempts(
   );
   const snapshot = await getDocs(q);
 
-  return snapshot.docs.map((doc) => doc.data() as QuizAttemptDoc);
+  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as QuizAttemptDoc);
 }
 
 export async function getBestQuizAttempt(
