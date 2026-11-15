@@ -74,6 +74,7 @@ const adminItems = [
   { title: "Enrollments", href: "/portal/admin/enrollments", icon: FileText },
   { title: "Payments", href: "/portal/admin/payments", icon: CreditCard },
   { title: "Discounts", href: "/portal/admin/discounts", icon: Tag },
+  { title: "Reports & Analytics", href: "/portal/admin/reports", icon: BarChart3 },
   { title: "Demo Data", href: "/portal/admin/seed", icon: Database },
 ];
 
