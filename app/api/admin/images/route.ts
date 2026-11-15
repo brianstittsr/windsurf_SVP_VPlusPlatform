@@ -7,7 +7,8 @@ import { COLLECTIONS } from "@/lib/schema";
 
 // Base64 inflates ~4/3; cap the stored payload under Firestore's 1 MB doc limit.
 const MAX_BASE64_CHARS = 900 * 1024;
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml"]);
+// SVG excluded — serving uploaded SVGs at our origin is a stored-XSS vector.
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 const imageSchema = z.object({
   name: z.string().min(1).max(200),

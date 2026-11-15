@@ -4,22 +4,22 @@ import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useUserProfile } from "@/contexts/user-profile-context";
-import { 
-  getCourse, 
-  getModules, 
-  getLessons, 
+import {
+  getCourse,
+  getModules,
   getEnrollment,
-  getLesson,
-  CourseDoc, 
-  CourseModuleDoc, 
+  CourseDoc,
+  CourseModuleDoc,
   LessonDoc,
-  EnrollmentDoc 
+  EnrollmentDoc
 } from "@/lib/firebase-lms";
-import { 
-  getLessonProgress, 
-  markLessonComplete, 
+import {
+  getLesson,
+  getLessons,
+  getLessonProgress,
+  markLessonComplete,
   markLessonIncomplete,
-  LessonProgressDoc 
+  LessonProgressDoc
 } from "@/lib/firebase-lms-student";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

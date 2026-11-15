@@ -14,6 +14,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
+import type { LessonDoc } from "./firebase-lms";
 
 const LMS_COLLECTIONS = {
   LESSONS: "lms_lessons",
@@ -101,6 +102,21 @@ async function authedJson<T>(path: string, init?: RequestInit): Promise<T> {
   const json = (await res.json().catch(() => ({}))) as { data?: T; error?: string };
   if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
   return json.data as T;
+}
+
+// ============================================================================
+// LESSONS (API-proxied — courseLessons docs are staff-only in rules because
+// quiz lessons embed answer keys; the server strips quiz payloads for learners)
+// ============================================================================
+
+/** Fetch a single lesson via the authenticated, enrollment-checked API. */
+export async function getLesson(lessonId: string): Promise<LessonDoc | null> {
+  return authedJson<LessonDoc | null>(`/api/lms/lessons?lessonId=${encodeURIComponent(lessonId)}`);
+}
+
+/** Fetch a module's lessons via the authenticated, enrollment-checked API. */
+export async function getLessons(moduleId: string): Promise<LessonDoc[]> {
+  return authedJson<LessonDoc[]>(`/api/lms/lessons?moduleId=${encodeURIComponent(moduleId)}`);
 }
 
 // ============================================================================

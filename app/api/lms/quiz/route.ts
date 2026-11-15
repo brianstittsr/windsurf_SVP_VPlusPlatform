@@ -16,10 +16,13 @@ import {
   type ParsedQuiz,
 } from "@/lib/lms-server";
 import { LMS_COLLECTIONS, type LessonDoc } from "@/lib/firebase-lms";
+import { createRateLimiter } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 const QUIZ_ATTEMPTS = "lms_quiz_attempts";
+// Best-effort per-IP throttle on grading writes (30/min).
+const submitLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
 
 const submitSchema = z.object({
   lessonId: z.string().min(1).max(120),
@@ -118,6 +121,10 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    if (submitLimiter.isLimited(ip)) {
+      return NextResponse.json({ error: "Too many submissions. Please try again later." }, { status: 429 });
+    }
     const learner = await requireLearner(request);
     const parsed = submitSchema.safeParse(await request.json());
     if (!parsed.success) {

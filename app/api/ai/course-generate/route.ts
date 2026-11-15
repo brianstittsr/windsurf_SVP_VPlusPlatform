@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLLMRuntime } from "@/lib/llm-runtime";
+import { lmsApiError, requireLmsStaff } from "@/lib/lms-api-auth";
 
 interface CourseGenerateRequest {
   systemPrompt: string;
@@ -8,6 +9,8 @@ interface CourseGenerateRequest {
 
 export async function POST(request: NextRequest) {
   try {
+    // Staff-only — this proxies arbitrary prompts to the LLM provider.
+    await requireLmsStaff(request);
     const body: CourseGenerateRequest = await request.json();
     const { systemPrompt, userPrompt } = body;
 
@@ -48,6 +51,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, content });
   } catch (error) {
     console.error("AI Course Generate error:", error);
+    const status = (error as { status?: number }).status;
+    if (status === 401 || status === 403) return lmsApiError(error);
     return NextResponse.json(
       { success: false, error: "Failed to generate content" },
       { status: 500 }

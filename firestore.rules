@@ -66,7 +66,10 @@ service cloud.firestore {
     // Course catalog & content — read by all signed-in users, managed by admin
     // =========================================================================
     match /courses/{docId} {
-      allow read: if isAuthenticated();
+      // Published catalog is public; drafts/internals are staff-only.
+      allow read: if isStaff()
+                    || resource.data.get('published', false) == true
+                    || resource.data.get('isPublished', false) == true;
       allow write: if isAdmin();
     }
     match /products/{docId} {
@@ -78,7 +81,9 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     match /courseLessons/{docId} {
-      allow read: if isAuthenticated();
+      // Quiz lessons embed answer keys in textContent — learners receive
+      // sanitized content via /api/lms/lessons and /api/lms/quiz instead.
+      allow read: if isStaff();
       allow write: if isAdmin();
     }
     match /courseCategories/{docId} {
@@ -306,13 +311,9 @@ service cloud.firestore {
     // Strategic Partners
     // =========================================================================
 
-    // Strategic Partners - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
     match /strategicPartners/{partnerId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isAdmin();
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
     }
 
     // =========================================================================
@@ -323,79 +324,41 @@ service cloud.firestore {
     // Networking Profile Collections
     // =========================================================================
 
-    // Affiliate Biographies - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
     match /affiliateBiographies/{bioId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isAdmin();
-    }
-
-    // GAINS Profiles - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
-    match /gainsProfiles/{profileId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isAdmin();
-    }
-
-    // Contact Spheres - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
-    match /contactSpheres/{sphereId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isAdmin();
+      allow read: if isStaff();
+      allow create, update, delete: if isAdmin();
     }
 
     // =========================================================================
     // Software License Keys
     // =========================================================================
 
-    // Software Keys - admin only for management
     match /softwareKeys/{keyId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
-      allow delete: if isAuthenticated();
+      allow read, write: if isAdmin();
     }
 
     // Key Activations - track key usage
     match /keyActivations/{activationId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
-      allow delete: if isAuthenticated();
+      allow read, write: if isAdmin();
     }
 
     // =========================================================================
     // White-Label Deployments
     // =========================================================================
 
-    // White-Label Deployments - admin management
     match /whiteLabelDeployments/{deploymentId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
-      allow delete: if isAuthenticated();
+      allow read, write: if isAdmin();
     }
 
     // Deployment Analytics
     match /deploymentAnalytics/{analyticsId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
-      allow delete: if isAuthenticated();
+      allow read, write: if isAdmin();
     }
 
     // Deployment Audit Logs
     match /deploymentAuditLogs/{logId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if false;
-      allow delete: if false;
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
     }
 
     // =========================================================================
@@ -404,35 +367,23 @@ service cloud.firestore {
     // =========================================================================
 
     // GoHighLevel Integrations - open for development
-    match /gohighlevelIntegrations/{integrationId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /gohighlevelIntegrations/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // GoHighLevel Sync Logs - open for development
-    match /gohighlevelSyncLogs/{logId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /gohighlevelSyncLogs/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // GoHighLevel Workflows - open for development
-    match /ghlWorkflows/{workflowId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /ghlWorkflows/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // GoHighLevel Imported Workflows - open for development
-    match /ghlImportedWorkflows/{workflowId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /ghlImportedWorkflows/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // =========================================================================
@@ -441,51 +392,33 @@ service cloud.firestore {
     // =========================================================================
 
     // Calendar Events - open for development
-    match /calendarEvents/{eventId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /calendarEvents/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // 1-to-1 Scheduling Queue - open for development
-    match /oneToOneQueue/{queueId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /oneToOneQueue/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Team Member Availability - open for development
-    match /teamMemberAvailability/{availabilityId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /teamMemberAvailability/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Bookings - open for development
-    match /bookings/{bookingId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /bookings/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // GHL Calendar Events Cache - open for development
-    match /ghlCalendarEvents/{eventId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /ghlCalendarEvents/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // GHL Sync Status - open for development
-    match /ghlSyncStatus/{statusId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /ghlSyncStatus/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // =========================================================================
@@ -494,51 +427,33 @@ service cloud.firestore {
     // =========================================================================
 
     // Traction Rocks - open for development
-    match /tractionRocks/{rockId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /tractionRocks/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Traction Scorecard Metrics - open for development
-    match /tractionScorecardMetrics/{metricId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /tractionScorecardMetrics/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Traction Issues - open for development
-    match /tractionIssues/{issueId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /tractionIssues/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Traction Todos - open for development
-    match /tractionTodos/{todoId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /tractionTodos/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Traction Meetings - open for development
-    match /tractionMeetings/{meetingId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /tractionMeetings/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Traction Team Members - open for development
-    match /tractionTeamMembers/{memberId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /tractionTeamMembers/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Book Call Leads — created via /api/leads (Admin SDK); admin-only management
@@ -553,19 +468,13 @@ service cloud.firestore {
     // =========================================================================
 
     // Mattermost Playbooks - open for development
-    match /mattermostPlaybooks/{playbookId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /mattermostPlaybooks/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Mattermost Playbook Runs - open for development
-    match /mattermostPlaybookRuns/{runId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
+    match /mattermostPlaybookRuns/{docId} {
+      allow read, write: if isAdmin();
     }
 
     // Default deny

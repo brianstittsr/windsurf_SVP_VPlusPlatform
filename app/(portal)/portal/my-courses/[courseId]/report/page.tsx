@@ -7,13 +7,13 @@ import { useUserProfile } from "@/contexts/user-profile-context";
 import {
   getCourse,
   getModules,
-  getLessons,
   getEnrollment,
   type CourseDoc,
   type LessonDoc,
   type EnrollmentDoc,
 } from "@/lib/firebase-lms";
 import {
+  getLessons,
   getCourseProgress,
   getQuizAttempts,
   type LessonProgressDoc,
