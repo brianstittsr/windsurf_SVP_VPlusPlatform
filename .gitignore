@@ -49,3 +49,9 @@ __pycache__/
 nul
 
 .vercel
+
+# Local SCORM package content (served from disk, not committed)
+scorm-content/
+
+# Source course-material archives (binaries, kept locally)
+docs/David_Cousre_Zip/

@@ -14,7 +14,9 @@ import {
   deleteDoc,
   query,
   where,
+  orderBy,
   limit,
+  writeBatch,
   Timestamp,
   increment,
 } from "firebase/firestore";
@@ -22,6 +24,8 @@ import { auth, db } from "./firebase";
 import {
   COLLECTIONS,
   type CourseDoc,
+  type CourseCategoryDoc,
+  type ImageDoc,
   type CourseModuleDoc,
   type ScormPackageDoc,
   type EnrollmentDoc,
@@ -40,6 +44,20 @@ import {
 const notConfigured = () => {
   console.warn("Firebase not initialized");
 };
+
+/** Firestore rejects undefined values — strip them before writes. */
+const stripUndefined = <T extends Record<string, unknown>>(obj: T): T =>
+  Object.fromEntries(
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  ) as T;
+
+/** Lowercase-hyphenated slug derived from a title. */
+export function generateSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 // ============================================================================
 // Courses
@@ -71,7 +89,8 @@ export async function saveCourse(
     notConfigured();
     return null;
   }
-  const data = { ...course, updatedAt: Timestamp.now() };
+  const data = stripUndefined({ ...course, updatedAt: Timestamp.now() });
+  if (!data.slug && data.title) data.slug = generateSlug(data.title);
   if (courseId) {
     await updateDoc(doc(db, COLLECTIONS.COURSES, courseId), data);
     return courseId;
@@ -81,6 +100,23 @@ export async function saveCourse(
     createdAt: Timestamp.now(),
   });
   return ref.id;
+}
+
+/** Publish or unpublish a course; `publishedAt` is stamped on first publish. */
+export async function publishCourse(
+  courseId: string,
+  published: boolean
+): Promise<void> {
+  if (!db) return;
+  const data: Record<string, unknown> = {
+    published,
+    updatedAt: Timestamp.now(),
+  };
+  if (published) {
+    const existing = await getCourse(courseId);
+    if (!existing?.publishedAt) data.publishedAt = Timestamp.now();
+  }
+  await updateDoc(doc(db, COLLECTIONS.COURSES, courseId), data);
 }
 
 export async function deleteCourse(courseId: string): Promise<void> {
@@ -123,12 +159,13 @@ export async function saveCourseModule(
   if (!db) return null;
   if (moduleId) {
     await updateDoc(doc(db, COLLECTIONS.COURSE_MODULES, moduleId), {
-      ...module,
+      ...stripUndefined(module),
+      updatedAt: Timestamp.now(),
     });
     return moduleId;
   }
   const ref = await addDoc(collection(db, COLLECTIONS.COURSE_MODULES), {
-    ...module,
+    ...stripUndefined(module),
     createdAt: Timestamp.now(),
   });
   return ref.id;
@@ -137,6 +174,131 @@ export async function saveCourseModule(
 export async function deleteCourseModule(moduleId: string): Promise<void> {
   if (!db) return;
   await deleteDoc(doc(db, COLLECTIONS.COURSE_MODULES, moduleId));
+}
+
+/** Rewrite `order` for every module in the course per the given id sequence. */
+export async function reorderCourseModules(
+  orderedIds: string[]
+): Promise<void> {
+  if (!db || orderedIds.length === 0) return;
+  const firestore = db;
+  const batch = writeBatch(firestore);
+  orderedIds.forEach((id, index) => {
+    batch.update(doc(firestore, COLLECTIONS.COURSE_MODULES, id), {
+      order: index + 1,
+      updatedAt: Timestamp.now(),
+    });
+  });
+  await batch.commit();
+}
+
+// ============================================================================
+// Course Categories
+// ============================================================================
+
+export async function listCourseCategories(): Promise<CourseCategoryDoc[]> {
+  if (!db) return [];
+  const snap = await getDocs(
+    query(collection(db, COLLECTIONS.COURSE_CATEGORIES), orderBy("sortOrder"))
+  );
+  return snap.docs.map(
+    (d) => ({ id: d.id, ...d.data() }) as CourseCategoryDoc
+  );
+}
+
+export async function saveCourseCategory(
+  category: Partial<CourseCategoryDoc> & { name: string },
+  categoryId?: string
+): Promise<string | null> {
+  if (!db) return null;
+  const data = stripUndefined({ ...category });
+  if (!data.slug) data.slug = generateSlug(data.name);
+  if (categoryId) {
+    await updateDoc(doc(db, COLLECTIONS.COURSE_CATEGORIES, categoryId), data);
+    return categoryId;
+  }
+  const ref = await addDoc(collection(db, COLLECTIONS.COURSE_CATEGORIES), {
+    ...data,
+    createdAt: Timestamp.now(),
+  });
+  return ref.id;
+}
+
+export async function deleteCourseCategory(
+  categoryId: string
+): Promise<void> {
+  if (!db) return;
+  await deleteDoc(doc(db, COLLECTIONS.COURSE_CATEGORIES, categoryId));
+}
+
+// ============================================================================
+// Images (Firestore-hosted, base64)
+// ============================================================================
+
+export async function listImages(): Promise<ImageDoc[]> {
+  if (!auth?.currentUser) return [];
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const response = await fetch("/api/admin/images", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Unable to load images");
+    return (result.data || []) as ImageDoc[];
+  } catch (error) {
+    console.error("Unable to load images:", error);
+    return [];
+  }
+}
+
+/** Upload an image via the admin API; returns the stored doc id and public URL. */
+export async function uploadImageDoc(input: {
+  name: string;
+  mimeType: string;
+  base64Data: string;
+  category?: ImageDoc["category"];
+  width?: number;
+  height?: number;
+}): Promise<{ imageId: string; imageUrl: string } | null> {
+  if (!auth?.currentUser) return null;
+  const token = await auth.currentUser.getIdToken();
+  const response = await fetch("/api/admin/images", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(input),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Image upload failed");
+  return result.data as { imageId: string; imageUrl: string };
+}
+
+// ============================================================================
+// Composite loader — single fetch for the course builder page
+// ============================================================================
+
+export interface CourseWithContent {
+  course: CourseDoc | null;
+  modules: CourseModuleDoc[];
+  banks: QuestionBankDoc[];
+}
+
+export async function getCourseWithContent(
+  courseId: string
+): Promise<CourseWithContent> {
+  const [course, modules, banks] = await Promise.all([
+    getCourse(courseId),
+    listCourseModules(courseId),
+    listQuestionBanksFull(courseId),
+  ]);
+  return {
+    course,
+    modules: modules.sort((a, b) => a.order - b.order),
+    banks,
+  };
 }
 
 // ============================================================================

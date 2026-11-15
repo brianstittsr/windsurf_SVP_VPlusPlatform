@@ -55,7 +55,15 @@ See `.env.example` for every environment variable, including the Firebase Admin 
 7. Set `NEXT_PUBLIC_LINKEDIN_ADD_TO_PROFILE_URL` to the EFVS provider URL generated from LinkedIn's Add to Profile provider site. The learner sharing switch defaults off.
 8. Have EFVS counsel review the e-sign consent wording, refund/cancellation policies, certificate wording, and the public student credential disclosure before publication.
 9. After the LMS payment flow is validated in Stripe test mode, retire the old standalone app's production checkout/billing entry points as part of cutover. The LMS has no runtime connection to that project.
-10. Deploy the Firestore rules, indexes (`firestore.indexes.json`), and Storage rules (`storage.rules`) alongside the app.
+10. Deploy the Firestore rules and indexes (`firestore.indexes.json`) alongside the app. Storage is not used — course images live in Firestore and SCORM packages are served from `scorm-content/` on disk.
+
+## Development
+
+- **Tests**: `npm test` — Node's built-in runner (type-stripped) covering `lib/` helpers and request schemas. `npm run typecheck` and `npm run lint` must stay clean; CI enforces all three on PRs to `main`.
+- **Paid checkout without Stripe keys**: set `ENABLE_TEST_CHECKOUT=true` + `NEXT_PUBLIC_ENABLE_TEST_CHECKOUT=true` (dev only, never production). The checkout page then shows a test-card panel that fulfills an order and enrolls you directly.
+- **Real Stripe testing**: add `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` to `.env.local`, then run `stripe listen --forward-to localhost:3000/api/stripe/webhook` so `checkout.session.completed` reaches the webhook and fulfills orders.
+- **Scripts**: repo scripts share `scripts/lib/admin-init.mjs` for `.env.local` loading + Firebase Admin init (handles escaped private keys). New one-off scripts should use it instead of copying env-parsing boilerplate.
+- **Auth gate**: `/portal/**` is guarded by `middleware.ts` via an httpOnly `__session` cookie set by `POST /api/auth/session`. The cookie is a navigation gate only — authorization is still enforced by API-route token verification and Firestore rules.
 
 ## Deployment
 

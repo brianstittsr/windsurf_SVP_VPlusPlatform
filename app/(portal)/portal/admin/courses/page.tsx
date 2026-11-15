@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Timestamp } from "firebase/firestore";
 import { auth } from "@/lib/firebase";
 import { useRequireAuth } from "@/lib/hooks/use-auth";
 import {
   listCourses,
+  listCourseCategories,
   saveCourse,
   deleteCourse,
 } from "@/lib/lms";
 import { logAudit } from "@/lib/activity-logger";
-import { CourseContentDialog } from "@/components/lms/course-content-dialog";
-import type { CourseDoc } from "@/lib/schema";
+import { ImagePicker } from "@/components/lms/image-picker";
+import { CategoryManager } from "@/components/lms/category-manager";
+import type { CourseCategoryDoc, CourseDoc } from "@/lib/schema";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
@@ -47,15 +51,21 @@ import { Plus, Pencil, Trash2, ListOrdered } from "lucide-react";
 export default function AdminCoursesPage() {
   const { isLoading, isAuthenticated, profile } = useRequireAuth(["admin"]);
   const [courses, setCourses] = useState<CourseDoc[]>([]);
+  const [categories, setCategories] = useState<CourseCategoryDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Partial<CourseDoc> | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [moduleCourse, setModuleCourse] = useState<CourseDoc | null>(null);
   const [importing, setImporting] = useState(false);
-  const [imageUploading, setImageUploading] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   const load = async () => {
-    setCourses(await listCourses(false));
+    const [courseData, categoryData] = await Promise.all([
+      listCourses(false),
+      listCourseCategories(),
+    ]);
+    setCourses(courseData);
+    setCategories(categoryData);
     setLoading(false);
   };
 
@@ -63,9 +73,13 @@ export default function AdminCoursesPage() {
     if (!isAuthenticated) return;
     let cancelled = false;
     void (async () => {
-      const data = await listCourses(false);
+      const [courseData, categoryData] = await Promise.all([
+        listCourses(false),
+        listCourseCategories(),
+      ]);
       if (!cancelled) {
-        setCourses(data);
+        setCourses(courseData);
+        setCategories(categoryData);
         setLoading(false);
       }
     })();
@@ -121,8 +135,20 @@ export default function AdminCoursesPage() {
       toast.error("An active course already uses that code");
       return;
     }
+    // null (not undefined) clears previously-set optional fields on update.
+    const payload = {
+      ...editing,
+      categoryId: editing.categoryId ?? null,
+      difficultyLevel: editing.difficultyLevel ?? null,
+      compareAtPriceCents: editing.compareAtPriceCents ?? null,
+      imageId: editing.imageId ?? null,
+      publishedAt:
+        editing.published && !editing.publishedAt
+          ? Timestamp.now()
+          : editing.publishedAt,
+    };
     const id = await saveCourse(
-      editing as Parameters<typeof saveCourse>[0],
+      payload as Parameters<typeof saveCourse>[0],
       editing.id
     );
     await logAudit({
@@ -169,31 +195,6 @@ export default function AdminCoursesPage() {
     }
   };
 
-  const uploadImage = async (file: File) => {
-    if (!auth?.currentUser) throw new Error("Sign in again to upload course images");
-    setImageUploading(true);
-    try {
-      const idToken = await auth.currentUser.getIdToken();
-      const body = new FormData();
-      body.append("file", file);
-      const response = await fetch("/api/admin/course-images", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${idToken}` },
-        body,
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Image upload failed");
-      setEditing((current) => ({
-        ...current,
-        imageUrl: result.data.imageUrl,
-        imageStoragePath: result.data.storagePath,
-      }));
-      toast.success("Course image uploaded");
-    } finally {
-      setImageUploading(false);
-    }
-  };
-
   const remove = async (course: CourseDoc) => {
     await deleteCourse(course.id);
     await logAudit({
@@ -206,10 +207,6 @@ export default function AdminCoursesPage() {
     });
     toast.success("Course archived; purchase and completion history is preserved");
     load();
-  };
-
-  const openModules = (course: CourseDoc) => {
-    setModuleCourse(course);
   };
 
   if (isLoading || !isAuthenticated || loading) {
@@ -232,6 +229,9 @@ export default function AdminCoursesPage() {
             onClick={importRegistrationDrafts}
           >
             {importing ? "Importing…" : "Import registration-form drafts"}
+          </Button>
+          <Button variant="outline" onClick={() => setCategoriesOpen(true)}>
+            Categories
           </Button>
           <Button
             onClick={() => openEdit()}
@@ -285,10 +285,12 @@ export default function AdminCoursesPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => openModules(c)}
+                        asChild
                         title="Lessons & assessments"
                       >
-                        <ListOrdered className="h-4 w-4" />
+                        <Link href={`/portal/admin/courses/${c.id}/content`}>
+                          <ListOrdered className="h-4 w-4" />
+                        </Link>
                       </Button>
                       <Button
                         variant="ghost"
@@ -391,11 +393,122 @@ export default function AdminCoursesPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Category</Label>
+                  <Select
+                    value={editing.categoryId || "none"}
+                    onValueChange={(v) => {
+                      const selected = categories.find((c) => c.id === v);
+                      setEditing((s) => s ? ({
+                        ...s,
+                        categoryId: v === "none" ? undefined : v,
+                        category: v === "none" ? s.category : selected?.name,
+                      }) : s);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Pick a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Custom / none</SelectItem>
+                      {categories.map((cat) => (
+                        <SelectItem key={cat.id} value={cat.id}>
+                          {cat.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {!editing.categoryId && (
+                    <Input
+                      value={editing.category || ""}
+                      onChange={(e) => setEditing((s) => ({ ...s, category: e.target.value }))}
+                      placeholder="Custom category label"
+                    />
+                  )}
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Instructor name</Label>
                   <Input
-                    value={editing.category || ""}
-                    onChange={(e) => setEditing((s) => ({ ...s, category: e.target.value }))}
-                    placeholder="Part 107, Geospatial, Public Safety"
+                    value={editing.instructorName || ""}
+                    onChange={(e) => setEditing((s) => ({ ...s, instructorName: e.target.value }))}
+                    placeholder="Eagle Flight Vocational School"
                   />
+                </div>
+                <div className="space-y-2">
+                  <Label>Difficulty</Label>
+                  <Select
+                    value={editing.difficultyLevel || "none"}
+                    onValueChange={(v) =>
+                      setEditing((s) => ({
+                        ...s,
+                        difficultyLevel: v === "none" ? undefined : (v as CourseDoc["difficultyLevel"]),
+                      }))
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Not set" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Not set</SelectItem>
+                      <SelectItem value="beginner">Beginner</SelectItem>
+                      <SelectItem value="intermediate">Intermediate</SelectItem>
+                      <SelectItem value="advanced">Advanced</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Instructor bio</Label>
+                <Textarea
+                  rows={2}
+                  value={editing.instructorBio || ""}
+                  onChange={(e) => setEditing((s) => ({ ...s, instructorBio: e.target.value }))}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Tags (comma-separated)</Label>
+                  <Input
+                    value={(editing.tags || []).join(", ")}
+                    onChange={(e) =>
+                      setEditing((s) => ({
+                        ...s,
+                        tags: e.target.value.split(",").map((v) => v.trim()).filter(Boolean),
+                      }))
+                    }
+                    placeholder="faa, part-107, recurrent"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Compare-at price (USD)</Label>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={
+                      editing.compareAtPriceCents != null
+                        ? (editing.compareAtPriceCents / 100).toFixed(2)
+                        : ""
+                    }
+                    onChange={(e) =>
+                      setEditing((s) => ({
+                        ...s,
+                        compareAtPriceCents: e.target.value
+                          ? Math.round(parseFloat(e.target.value) * 100)
+                          : undefined,
+                      }))
+                    }
+                    placeholder="Optional strikethrough price"
+                  />
+                  {editing.compareAtPriceCents != null &&
+                    editing.compareAtPriceCents > (editing.priceCents ?? 0) && (
+                    <p className="text-xs text-muted-foreground">
+                      {Math.round(
+                        (1 - (editing.priceCents ?? 0) / editing.compareAtPriceCents) * 100
+                      )}
+                      % discount shown
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -536,28 +649,38 @@ export default function AdminCoursesPage() {
               </div>
               <div className="space-y-2">
                 <Label>Course image</Label>
-                <Input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={imageUploading}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      void uploadImage(file).catch((error) =>
-                        toast.error(error instanceof Error ? error.message : "Image upload failed")
-                      );
-                    }
-                  }}
-                />
-                {imageUploading && <p className="text-xs text-muted-foreground">Uploading image…</p>}
+                <div className="flex items-center gap-3">
+                  {editing.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={editing.imageUrl}
+                      alt="Course"
+                      className="h-16 w-28 rounded-md border object-cover"
+                    />
+                  ) : (
+                    <span className="text-xs text-muted-foreground">None selected</span>
+                  )}
+                  <Button variant="outline" size="sm" type="button" onClick={() => setPickerOpen(true)}>
+                    Choose image
+                  </Button>
+                </div>
                 <Input
                   aria-label="Course image URL"
                   value={editing.imageUrl || ""}
-                  onChange={(e) => setEditing((s) => ({ ...s, imageUrl: e.target.value }))}
-                  placeholder="Or use a public image URL"
+                  onChange={(e) =>
+                    setEditing((s) => ({ ...s, imageUrl: e.target.value, imageId: undefined }))
+                  }
+                  placeholder="Or paste a public image URL"
                 />
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="flex items-center justify-between rounded border p-3">
+                  <Label className="font-normal">Featured</Label>
+                  <Switch
+                    checked={editing.isFeatured === true}
+                    onCheckedChange={(v) => setEditing((s) => ({ ...s, isFeatured: v }))}
+                  />
+                </div>
                 <div className="flex items-center justify-between rounded border p-3">
                   <Label className="font-normal">Published</Label>
                   <Switch
@@ -617,8 +740,22 @@ export default function AdminCoursesPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Lessons & assessments editor */}
-      <CourseContentDialog course={moduleCourse} onClose={() => setModuleCourse(null)} />
+      <ImagePicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        category="course"
+        onSelect={(picked) =>
+          setEditing((s) => ({ ...s, imageId: picked.imageId, imageUrl: picked.imageUrl }))
+        }
+      />
+
+      <CategoryManager
+        open={categoriesOpen}
+        onOpenChange={(open) => {
+          setCategoriesOpen(open);
+          if (!open) void listCourseCategories().then(setCategories);
+        }}
+      />
     </div>
   );
 }

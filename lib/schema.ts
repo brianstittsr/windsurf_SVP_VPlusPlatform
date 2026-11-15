@@ -331,22 +331,6 @@ export interface ContactSphereDoc {
   updatedAt: Timestamp;
 }
 
-/** Previous Customers document */
-export interface PreviousCustomersDoc {
-  id: string;
-  affiliateId: string; // Reference to user
-  
-  customers: {
-    name: string;
-    industry: string;
-    description: string; // What was done for them
-    isIdealClient: boolean;
-  }[];
-  
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
 /** One-to-One Meeting document */
 export interface OneToOneMeetingDoc {
   id: string;
@@ -1513,294 +1497,6 @@ export interface MattermostPlaybookRunDoc {
 }
 
 // ============================================================================
-// Capture Management (GovCon BD) Types
-// ============================================================================
-
-/** Customer document — doubles as a govcon capture client when isCaptureClient is set */
-export interface CustomerDoc {
-  id: string;
-  name: string;
-  website?: string;
-  phone?: string;
-  email?: string;
-  address?: string;
-  notes?: string;
-  status: "active" | "inactive";
-  primaryContact?: string;
-  isCaptureClient?: boolean;
-  firebaseUid?: string;
-  contacts?: { name: string; title?: string; email?: string; phone?: string }[];
-  accountManagerId?: string;
-  accountManagerName?: string;
-  /** Self-reported profile from /onboarding/client — non-matching fields */
-  onboarding?: {
-    companyType?: string;
-    yearEstablished?: string;
-    employeeCount?: string;
-    industrySectors?: string[];
-    capabilities?: string[];
-    quality?: {
-      qualityManual?: boolean;
-      documentedProcesses?: boolean;
-      internalAudits?: boolean;
-      correctiveActionProcess?: boolean;
-      supplierQualification?: boolean;
-      certifications?: string[];
-    };
-    servicesInterested?: string[];
-    primaryGoals?: string;
-    currentChallenges?: string;
-    timeline?: string;
-    howDidYouHear?: string;
-    additionalNotes?: string;
-    submittedAt?: string;
-  };
-  govcon?: {
-    uei?: string;
-    cageCode?: string;
-    samRegistrationExpiry?: string;
-    clearanceLevel?: string;
-    naicsCodes?: string[];
-    pscCodes?: string[];
-    keywords?: string[];
-    targetAgencies?: string[];
-    certifications?: { name: string; expiresAt?: string }[];
-    capabilityStatements?: { fileId: string; name: string; version: string; storagePath: string; uploadedAt: string }[];
-    pastContracts?: { agency: string; contractNumber: string; value?: number; startDate?: string; endDate?: string }[];
-  };
-  deletedAt?: Timestamp | null;
-  deletedBy?: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-export type CaptureOpportunityType = "rfi" | "sources-sought" | "rfp" | "rfq" | "grant";
-export type CaptureBoardType = "standard" | "rfi";
-export type CaptureOpportunitySource = "manual" | "imported";
-
-/** A deadline stored in the agency's timezone, rendered in both zones (rule 5) */
-export interface CaptureDeadline {
-  at: string;
-  timezone: string;
-}
-
-export interface CaptureFileRef {
-  id: string;
-  name: string;
-  storagePath: string;
-  url: string;
-  tag: string;
-  size?: number;
-  uploadedBy: string;
-  uploadedAt: string;
-}
-
-export interface CaptureNote {
-  id: string;
-  text: string;
-  authorId: string;
-  authorName: string;
-  createdAt: string;
-}
-
-export interface CaptureBidNoBid {
-  decision?: "bid" | "no-bid";
-  reason?: string;
-  score?: number;
-  suggestedDecision?: "bid" | "no-bid";
-  scorecard?: {
-    mustHaveAnswers: Record<string, boolean>;
-    weightedAnswers: Record<string, number>;
-  };
-  decidedById?: string;
-  decidedByName?: string;
-  decidedAt?: string;
-  settingsSnapshot?: unknown;
-}
-
-export interface CaptureOpportunityDoc {
-  id: string;
-  clientId: string;
-  clientName: string;
-  title: string;
-  solicitationNumber: string;
-  samNoticeId?: string;
-  source: CaptureOpportunitySource;
-  type: CaptureOpportunityType;
-  boardType: CaptureBoardType;
-  agency: string;
-  office?: string;
-  contractingOfficer?: { name?: string; email?: string };
-  links?: { samUrl?: string; qaUrl?: string; other?: string[] };
-  naicsCode?: string;
-  setAside?: string;
-  description?: string;
-  estimatedValue?: { min?: number; max?: number; text?: string };
-  stage: string;
-  questionsDue?: CaptureDeadline | null;
-  responseDue?: CaptureDeadline | null;
-  ownerId?: string;
-  ownerName?: string;
-  bidNoBid?: CaptureBidNoBid;
-  incumbent?: string;
-  competitors?: string[];
-  teamingPartners?: { name: string; role: "prime" | "sub" }[];
-  capabilityStatementRef?: string;
-  outcome?: { result?: "won" | "lost" | "no-award"; awardDate?: string };
-  files?: CaptureFileRef[];
-  notes?: CaptureNote[];
-  submittedAt?: string;
-  finalSubmissionFileId?: string;
-  matchScore?: number;
-  matchBreakdown?: { factor: string; points: number; max: number }[];
-  convertedAt?: string;
-  aiSummary?: string;
-  aiSummaryAt?: string;
-  deletedAt?: Timestamp | null;
-  deletedBy?: string;
-  createdById?: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-export interface CaptureTaskDoc {
-  id: string;
-  opportunityId: string;
-  title: string;
-  assigneeId: string;
-  assigneeName: string;
-  dueDate?: string;
-  status: "open" | "done";
-  createdById?: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-export interface CaptureStageDef {
-  id: string;
-  label: string;
-}
-
-/** Convenience aliases matching the doc-named interfaces. */
-export type CaptureOpportunity = CaptureOpportunityDoc;
-export type CaptureTask = CaptureTaskDoc;
-
-/** A SAM.gov notice scored against a capture client (Phase 3 match queue). */
-export interface CaptureMatchDoc {
-  id: string;
-  samNoticeId: string;
-  title: string;
-  solicitationNumber?: string;
-  agency?: string;
-  office?: string;
-  type?: string;
-  setAside?: string;
-  naicsCode?: string;
-  pscCode?: string;
-  responseDeadline?: string;
-  description?: string;
-  samUrl?: string;
-  clientId: string;
-  clientName: string;
-  score: number;
-  scoreBreakdown: { factor: string; points: number; max: number }[];
-  status: "pending" | "accepted" | "dismissed";
-  aiSummary?: string;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-export type CaptureMatch = CaptureMatchDoc;
-
-/** A saved SAM search used by the match/run cron (Phase 3). */
-export interface CaptureSavedSearchDoc {
-  id: string;
-  name: string;
-  query?: string;
-  naicsCode?: string;
-  setAside?: string;
-  /** SAM procurement-type codes filter (e.g. "o,k,r"). */
-  ptype?: string;
-  /** Custom posted-date lookback window for this search. */
-  daysBack?: number;
-  /** True when auto-created by match/run from a client's govcon profile. */
-  autoGenerated?: boolean;
-  lastRunAt?: Timestamp;
-  lastResultCount?: number;
-  ownerId: string;
-  isActive: boolean;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-export type CaptureSavedSearch = CaptureSavedSearchDoc;
-
-/** Record of an alert sent by the alerts cron (dedupe + audit). */
-export interface CaptureAlertLogDoc {
-  id: string;
-  type:
-    | "deadline-7d"
-    | "deadline-3d"
-    | "deadline-1d"
-    | "overdue"
-    | "task-due"
-    | "task-assigned"
-    | "due-date-changed"
-    | "cert-expiry"
-    | "sam-expiry";
-  entityType: "capture-opportunity" | "capture-task" | "capture-client";
-  entityId: string;
-  entityName: string;
-  recipientId?: string;
-  recipientEmail?: string;
-  message: string;
-  sentAt: Timestamp;
-}
-export type CaptureAlertLog = CaptureAlertLogDoc;
-
-/** Scorecard question config for the bid/no-bid decision. */
-export interface CaptureScorecardConfig {
-  /** Yes/No must-haves — any "no" forces a no-bid suggestion. */
-  mustHaves: string[];
-  /** Weighted questions scored 1–5; weights should sum to 100. */
-  weighted: { question: string; weight: number }[];
-  /** Score % at or above which "bid" is suggested. */
-  bidCutoff: number;
-  /** Score % at or below which "no-bid" is suggested. */
-  noBidCutoff: number;
-}
-
-export interface CaptureSettingsDoc {
-  id: string;
-  standardStages: CaptureStageDef[];
-  rfiStages: CaptureStageDef[];
-  opportunityTypes: string[];
-  setAsides: string[];
-  noBidReasons: string[];
-  fileTags: string[];
-  deadlineYellowDays: number;
-  deadlineRedDays: number;
-  expiryWarningDays: number;
-  /** Days before a deadline to fire alerts (7/3/1). */
-  alertDays: number[];
-  /** Days before cert/SAM expiry to warn (90/60/30). */
-  expiryAlertDays: number[];
-  /** Match scoring weights (should sum to 100) + minimum score to queue a match. */
-  matchWeights: {
-    naics: number;
-    setAside: number;
-    keywords: number;
-    psc: number;
-    agency: number;
-    value: number;
-  };
-  matchScoreCutoff: number;
-  /** Default posted-date lookback (days) for SAM match searches. */
-  matchLookbackDays?: number;
-  scorecard: CaptureScorecardConfig;
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
-
-// ============================================================================
 // Collection Names
 // ============================================================================
 
@@ -1824,7 +1520,6 @@ export const COLLECTIONS = {
   AFFILIATE_BIOGRAPHIES: "affiliateBiographies",
   GAINS_PROFILES: "gainsProfiles",
   CONTACT_SPHERES: "contactSpheres",
-  PREVIOUS_CUSTOMERS: "previousCustomers",
   ONE_TO_ONE_MEETINGS: "oneToOneMeetings",
   REFERRALS: "referrals",
   AFFILIATE_STATS: "affiliateStats",
@@ -1835,14 +1530,6 @@ export const COLLECTIONS = {
   TEAM_MEMBERS: "teamMembers",
   // Platform Settings
   PLATFORM_SETTINGS: "platformSettings",
-  // Apollo Purchased Contacts
-  APOLLO_PURCHASED_CONTACTS: "apolloPurchasedContacts",
-  // Apollo Saved Lists
-  APOLLO_SAVED_LISTS: "apolloSavedLists",
-  // ThomasNet Saved Suppliers
-  THOMASNET_SAVED_SUPPLIERS: "thomasnetSavedSuppliers",
-  // ThomasNet Saved Lists
-  THOMASNET_SAVED_LISTS: "thomasnetSavedLists",
   // TBMNC Supplier Readiness
   TBMNC_SUPPLIERS: "tbmncSuppliers",
   // Traction/EOS Collections
@@ -1876,33 +1563,17 @@ export const COLLECTIONS = {
   MATTERMOST_PLAYBOOK_RUNS: "mattermostPlaybookRuns",
   // Book a Call Leads
   BOOK_CALL_LEADS: "bookCallLeads",
-  // Customers (doubles as Capture Management clients)
-  CUSTOMERS: "customers",
-  // Capture Management
-  CAPTURE_OPPORTUNITIES: "captureOpportunities",
-  CAPTURE_TASKS: "captureTasks",
-  CAPTURE_SETTINGS: "captureSettings",
-  CAPTURE_MATCHES: "captureMatches",
-  CAPTURE_SAVED_SEARCHES: "captureSavedSearches",
-  CAPTURE_ALERT_LOG: "captureAlertLog",
   // Events
   EVENTS: "events",
   // NDA Management
   NDA_TEMPLATES: "ndaTemplates",
   NDA_DOCUMENTS: "ndaDocuments",
-  // Zenthium Data Center Referrals
-  ZENTHIUM_LOCATION_SUBMISSIONS: "zenthiumLocationSubmissions",
-  ZENTHIUM_REFERRALS: "zenthiumReferrals",
-  ZENTHIUM_MEETINGS: "zenthiumMeetings",
-  ZENTHIUM_DIRECT_CONTACTS: "zenthiumDirectContacts",
-  ZENTHIUM_STATUS_HISTORY: "zenthiumStatusHistory",
-  ZENTHIUM_REFERRAL_AGREEMENTS: "zenthiumReferralAgreements",
-  ZENTHIUM_OPPORTUNITIES: "zenthiumOpportunities",
-
   // ==========================================================================
   // EFVS Academy LMS collections
   // ==========================================================================
   COURSES: "courses",
+  COURSE_CATEGORIES: "courseCategories",
+  IMAGES: "images",
   PRODUCTS: "products",
   COURSE_MODULES: "courseModules",
   SCORM_PACKAGES: "scormPackages",
@@ -1964,7 +1635,6 @@ export const notesCollection = () => getCollection<NoteDoc>(COLLECTIONS.NOTES);
 export const affiliateBiographiesCollection = () => getCollection<AffiliateBiographyDoc>(COLLECTIONS.AFFILIATE_BIOGRAPHIES);
 export const gainsProfilesCollection = () => getCollection<GainsProfileDoc>(COLLECTIONS.GAINS_PROFILES);
 export const contactSpheresCollection = () => getCollection<ContactSphereDoc>(COLLECTIONS.CONTACT_SPHERES);
-export const previousCustomersCollection = () => getCollection<PreviousCustomersDoc>(COLLECTIONS.PREVIOUS_CUSTOMERS);
 export const oneToOneMeetingsCollection = () => getCollection<OneToOneMeetingDoc>(COLLECTIONS.ONE_TO_ONE_MEETINGS);
 export const referralsCollection = () => getCollection<ReferralDoc>(COLLECTIONS.REFERRALS);
 export const affiliateStatsCollection = () => getCollection<AffiliateStatsDoc>(COLLECTIONS.AFFILIATE_STATS);
@@ -2097,10 +1767,21 @@ export interface CourseDoc {
   /** How students buy: instant Stripe checkout, or staff-reviewed registration (e.g. prerequisite-verified programs). */
   purchaseMode?: "checkout" | "registration";
   priceCents: number;
+  compareAtPriceCents?: number; // strikethrough "was" price
   currency?: string;
   imageUrl?: string;
   imageStoragePath?: string;
+  imageId?: string; // reference into `images` collection (Firestore-hosted image)
+  slug?: string; // derived from title; public deep-link friendly identifier
+  categoryId?: string; // reference into `courseCategories`
+  instructorName?: string;
+  instructorBio?: string;
+  instructorImageUrl?: string;
+  difficultyLevel?: "beginner" | "intermediate" | "advanced";
+  tags?: string[];
+  isFeatured?: boolean;
   published: boolean;
+  publishedAt?: Timestamp;
   archived?: boolean;
   displayOrder?: number;
   passingScore: number; // percent
@@ -2111,6 +1792,42 @@ export interface CourseDoc {
   updatedAt: Timestamp;
 }
 
+/** A managed category for grouping catalog courses */
+export interface CourseCategoryDoc {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  color?: string;
+  sortOrder: number;
+  createdAt: Timestamp;
+}
+
+/** An image stored as base64 inside Firestore (no Cloud Storage required) */
+export interface ImageDoc {
+  id: string;
+  name: string;
+  description?: string;
+  category:
+    | "hero" | "about" | "team" | "services" | "testimonials"
+    | "logos" | "icons" | "backgrounds" | "marketing" | "portal"
+    | "course" | "lesson" | "other";
+  mimeType: string;
+  base64Data: string;
+  width?: number;
+  height?: number;
+  size: number; // bytes of the decoded image
+  tags?: string[];
+  isActive: boolean;
+  createdAt: Timestamp;
+  updatedAt?: Timestamp;
+  createdBy?: string;
+}
+
+export type LessonContentType =
+  | "scorm" | "video" | "document" | "quiz"
+  | "assignment" | "download" | "live";
+
 /** A module/lesson within a course (native format or SCORM SCO listing) */
 export interface CourseModuleDoc {
   id: string;
@@ -2118,13 +1835,18 @@ export interface CourseModuleDoc {
   title: string;
   description?: string;
   order: number;
-  type: "scorm" | "video" | "document" | "quiz";
+  type: LessonContentType;
   scormItemId?: string;
   quizId?: string;
-  contentUrl?: string;
-  contentHtml?: string; // rich lesson body (admin-authored HTML)
+  contentUrl?: string; // video src, meeting link, attachment, or downloadable file
+  contentHtml?: string; // rich lesson body / assignment instructions (admin-authored HTML)
+  videoDurationSeconds?: number;
+  isPreview?: boolean; // free-access flag for non-enrolled viewers
+  imageId?: string; // `images` doc ref
+  imageUrl?: string; // cached display URL
   demoSeed?: string;
   createdAt: Timestamp;
+  updatedAt?: Timestamp;
 }
 
 /** An uploaded SCORM package's manifest metadata */
@@ -2619,6 +2341,8 @@ export interface StudyGuideProgressDoc {
 
 // LMS collection references
 export const coursesCollection = () => getCollection<CourseDoc>(COLLECTIONS.COURSES);
+export const courseCategoriesCollection = () => getCollection<CourseCategoryDoc>(COLLECTIONS.COURSE_CATEGORIES);
+export const imagesCollection = () => getCollection<ImageDoc>(COLLECTIONS.IMAGES);
 export const courseModulesCollection = () => getCollection<CourseModuleDoc>(COLLECTIONS.COURSE_MODULES);
 export const scormPackagesCollection = () => getCollection<ScormPackageDoc>(COLLECTIONS.SCORM_PACKAGES);
 export const enrollmentsCollection = () => getCollection<EnrollmentDoc>(COLLECTIONS.ENROLLMENTS);
@@ -2693,9 +2417,6 @@ export const auditLogsCollection = () => getCollection<AuditLogDoc>(COLLECTIONS.
  * 
  * /contactSpheres/{sphereId}
  *   - ContactSphereDoc (Contact Sphere Planning)
- * 
- * /previousCustomers/{customersId}
- *   - PreviousCustomersDoc (Previous 10 Customers)
  * 
  * /oneToOneMeetings/{meetingId}
  *   - OneToOneMeetingDoc (Scheduled one-to-one meetings between affiliates)

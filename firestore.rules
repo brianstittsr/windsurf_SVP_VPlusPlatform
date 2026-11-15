@@ -77,6 +77,15 @@ service cloud.firestore {
       allow read: if isStaff();
       allow write: if isAdmin();
     }
+    match /courseCategories/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    match /images/{docId} {
+      // Base64-hosted catalog/lesson imagery; uploaded through admin API routes.
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
     match /questionBanks/{docId} {
       // Learners receive sanitized questions through the authenticated API;
       // answer keys are never exposed through direct client reads.
@@ -188,14 +197,6 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Previous Customers - affiliates can manage their own
-    match /previousCustomers/{customersId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && request.resource.data.affiliateId == request.auth.uid;
-      allow update: if resource.data.affiliateId == request.auth.uid || isAdmin();
-      allow delete: if isAdmin();
-    }
-
     // One-to-One Meetings - participants can read/update
     match /oneToOneMeetings/{meetingId} {
       allow read: if isAuthenticated() && (
@@ -270,46 +271,6 @@ service cloud.firestore {
     // Apollo Integration Collections
     // =========================================================================
 
-    // Apollo Purchased Contacts - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
-    match /apolloPurchasedContacts/{contactId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isAdmin();
-    }
-
-    // Apollo Saved Lists - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
-    match /apolloSavedLists/{listId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isAdmin();
-    }
-
-    // =========================================================================
-    // ThomasNet Supplier Search Collections
-    // =========================================================================
-
-    // ThomasNet Saved Suppliers - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
-    match /thomasnetSavedSuppliers/{supplierId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
-    }
-
-    // ThomasNet Saved Lists - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
-    match /thomasnetSavedLists/{listId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if true;
-    }
-
     // =========================================================================
     // Networking Profile Collections
     // =========================================================================
@@ -335,15 +296,6 @@ service cloud.firestore {
     // Contact Spheres - read/write allowed for development
     // TODO: Restrict to authenticated users in production
     match /contactSpheres/{sphereId} {
-      allow read: if true;
-      allow create: if true;
-      allow update: if true;
-      allow delete: if isAdmin();
-    }
-
-    // Previous Customers - read/write allowed for development
-    // TODO: Restrict to authenticated users in production
-    match /previousCustomers/{customersId} {
       allow read: if true;
       allow create: if true;
       allow update: if true;
@@ -539,46 +491,6 @@ service cloud.firestore {
       allow create: if true;
       allow update: if true;
       allow delete: if true;
-    }
-
-    // =========================================================================
-    // Capture Management Collections
-    // All access goes through /api/capture routes (Firebase Admin SDK).
-    // Business rules are enforced server-side; client SDK access is denied.
-    // =========================================================================
-
-    match /captureOpportunities/{docId} {
-      allow read, write: if false;
-    }
-
-    match /captureTasks/{docId} {
-      allow read, write: if false;
-    }
-
-    match /captureSettings/{docId} {
-      allow read, write: if false;
-    }
-
-    match /captureMatches/{docId} {
-      allow read, write: if false;
-    }
-
-    match /captureSavedSearches/{docId} {
-      allow read, write: if false;
-    }
-
-    match /captureAlertLog/{docId} {
-      allow read, write: if false;
-    }
-
-    // Saved SAM notices inbox — API/Admin SDK only
-    match /samSavedOpportunities/{docId} {
-      allow read, write: if false;
-    }
-
-    // Customers (capture clients live here) — API/Admin SDK only
-    match /customers/{docId} {
-      allow read, write: if false;
     }
 
     // Book Call Leads — created via /api/leads (Admin SDK); admin-only management

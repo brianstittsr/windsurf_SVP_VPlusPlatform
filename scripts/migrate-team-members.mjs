@@ -13,50 +13,12 @@
  * Dry run: node scripts/migrate-team-members.mjs --dry-run
  */
 
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { initializeApp, getApps, cert } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { FieldValue } from "firebase-admin/firestore";
+import { getDb } from "./lib/admin-init.mjs";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(__dirname, "..");
 const DRY_RUN = process.argv.includes("--dry-run");
 
-const envPath = resolve(ROOT, ".env.local");
-for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed.startsWith("#")) continue;
-  const eq = trimmed.indexOf("=");
-  if (eq === -1) continue;
-  const key = trimmed.slice(0, eq).trim();
-  let value = trimmed.slice(eq + 1).trim();
-  if (
-    (value.startsWith('"') && value.endsWith('"')) ||
-    (value.startsWith("'") && value.endsWith("'"))
-  ) {
-    value = value.slice(1, -1);
-  }
-  if (!(key in process.env)) process.env[key] = value;
-}
-
-const pick = (...names) => names.map((n) => process.env[n]).find(Boolean);
-const projectId = pick("FIREBASE_PROJECT_ID", "FIREBASE_ADMIN_PROJECT_ID");
-const clientEmail = pick("FIREBASE_CLIENT_EMAIL", "FIREBASE_ADMIN_CLIENT_EMAIL");
-const privateKey = pick("FIREBASE_PRIVATE_KEY", "FIREBASE_ADMIN_PRIVATE_KEY")?.replace(/\\n/g, "\n");
-
-if (getApps().length === 0) {
-  if (projectId && clientEmail && privateKey) {
-    initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
-  } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    initializeApp();
-  } else {
-    console.error("Missing Firebase Admin credentials in .env.local");
-    process.exit(1);
-  }
-}
-
-const db = getFirestore();
+const db = getDb();
 
 const findExisting = async ({ email, firebaseUid }) => {
   const snap = await db.collection("teamMembers").get();

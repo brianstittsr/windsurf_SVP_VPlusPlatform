@@ -24,8 +24,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ArrowLeft, CheckCircle, Loader2, ShieldCheck } from "lucide-react";
 
 export default function CourseDetailPage() {
@@ -38,7 +36,6 @@ export default function CourseDetailPage() {
   const [loading, setLoading] = useState(true);
   const [enrolled, setEnrolled] = useState<string | null>(null);
   const [checkingOut, setCheckingOut] = useState(false);
-  const [promoCode, setPromoCode] = useState("");
   const [purchaseError, setPurchaseError] = useState("");
 
   useEffect(() => {
@@ -87,24 +84,9 @@ export default function CourseDetailPage() {
     }
   };
 
-  const buyCourse = async () => {
-    if (!course || !auth?.currentUser) return;
-    setCheckingOut(true);
-    setPurchaseError("");
-    try {
-      const idToken = await auth.currentUser.getIdToken();
-      const response = await fetch("/api/stripe/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
-        body: JSON.stringify({ courseId: course.id, promoCode: promoCode.trim() || undefined }),
-      });
-      const result = await response.json();
-      if (!response.ok || !result.data?.url) throw new Error(result.error || "Unable to start secure checkout");
-      window.location.assign(result.data.url);
-    } catch (reason) {
-      setPurchaseError(reason instanceof Error ? reason.message : "Unable to start secure checkout");
-      setCheckingOut(false);
-    }
+  const goToCheckout = () => {
+    if (!course) return;
+    router.push(`/portal/checkout/${encodeURIComponent(course.id)}`);
   };
 
   if (authLoading || loading) {
@@ -284,19 +266,9 @@ export default function CourseDetailPage() {
                   </>
                 ) : (
                   <>
-                    <div className="space-y-2">
-                      <Label htmlFor="course-promo" className="text-xs">Discount code (optional)</Label>
-                      <Input
-                        id="course-promo"
-                        value={promoCode}
-                        onChange={(e) => setPromoCode(e.target.value)}
-                        placeholder="Enter a veteran or promotional code"
-                        autoComplete="off"
-                      />
-                    </div>
                     <Button
                       className="w-full bg-[#1478ac] hover:bg-[#318dc1]"
-                      onClick={buyCourse}
+                      onClick={goToCheckout}
                       disabled={checkingOut}
                     >
                       {checkingOut ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

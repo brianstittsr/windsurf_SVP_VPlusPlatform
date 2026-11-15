@@ -133,6 +133,13 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
 
         if (firebaseUser) {
           setIsAuthenticated(true);
+          // Keep the middleware navigation gate's session cookie fresh.
+          firebaseUser.getIdToken().then((idToken) =>
+            fetch("/api/auth/session", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },
+            }).catch(() => undefined)
+          );
           try {
             let record = await getTeamMemberByAuthUid(firebaseUser.uid);
             if (!record && firebaseUser.email) {
@@ -179,6 +186,7 @@ export function UserProfileProvider({ children }: { children: ReactNode }) {
           setIsAuthenticated(false);
           setLinkedUserRecord(null);
           setProfile(defaultProfile);
+          fetch("/api/auth/session", { method: "DELETE" }).catch(() => undefined);
         }
 
         setIsLoading(false);

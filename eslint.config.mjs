@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "scripts/**",
     "_bmad/**",
     "docs/**",
+    // Vendored SCORM package content served from disk — not our code
+    "scorm-content/**",
   ]),
 ]);
 

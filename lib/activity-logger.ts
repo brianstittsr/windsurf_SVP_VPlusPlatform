@@ -30,11 +30,7 @@ export type EntityType =
   | "team-member"
   | "proposal"
   | "calendar"
-  | "settings"
-  | "capture-client"
-  | "capture-opportunity"
-  | "capture-task"
-  | "capture-match";
+  | "settings";
 
 export interface LogActivityParams {
   type: ActivityType;

@@ -22,11 +22,18 @@ export async function GET(req: NextRequest) {
     const orderId = session.metadata?.orderId || "";
     let orderStatus = "pending";
     let registrationId = session.metadata?.registrationSubmissionId || "";
+    let enrollmentId: string | null = null;
     if (orderId) {
       const order = await adminDb.collection(COLLECTIONS.ORDERS).doc(orderId).get();
       if (!order.exists || order.get("firebaseUid") !== uid) return NextResponse.json({ error: "Order not found" }, { status: 404 });
       orderStatus = String(order.get("status") || "pending");
       registrationId = String(order.get("registrationSubmissionId") || registrationId);
+      const enrollmentSnap = await adminDb.collection(COLLECTIONS.ENROLLMENTS)
+        .where("orderId", "==", orderId)
+        .limit(1)
+        .get();
+      const enrollmentDoc = enrollmentSnap.docs.find((doc) => doc.get("firebaseUid") === uid);
+      enrollmentId = enrollmentDoc ? enrollmentDoc.id : null;
     }
     return NextResponse.json({ data: {
       paymentStatus: session.payment_status,
@@ -34,6 +41,7 @@ export async function GET(req: NextRequest) {
       orderStatus,
       orderId: orderId || null,
       registrationId: registrationId || null,
+      enrollmentId,
       purchaseKind: session.metadata?.purchaseKind || "legacy-course",
       productId: session.metadata?.productId || null,
     } });

@@ -225,7 +225,7 @@ export async function POST(req: NextRequest) {
         },
       }];
       successUrl = "/portal/checkout/success?session_id={CHECKOUT_SESSION_ID}";
-      cancelUrl = `/portal/courses/${encodeURIComponent(course.id)}`;
+      cancelUrl = `/portal/checkout/${encodeURIComponent(course.id)}`;
     } else {
       const registrationId = parsed.data.registrationSubmissionId!;
       const registrationRef = adminDb.collection(COLLECTIONS.REGISTRATION_SUBMISSIONS).doc(registrationId);

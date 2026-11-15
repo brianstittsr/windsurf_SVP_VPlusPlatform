@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
 import { COLLECTIONS } from "@/lib/schema";
 import { sendEmail } from "@/lib/email";
+import { createRateLimiter } from "@/lib/rate-limit";
 
 const baseLead = {
   firstName: z.string().trim().min(1).max(100),
@@ -35,19 +36,9 @@ const assessmentSchema = z.object({
 
 const leadSchema = z.discriminatedUnion("formType", [bookCallSchema, assessmentSchema]);
 
-// Best-effort per-IP throttle. In-memory only — serverless instances each keep
-// their own bucket, so this stops basic floods, not distributed spam.
-const hits = new Map<string, number[]>();
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 5;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
-}
+// Best-effort per-IP throttle — 5 requests/minute (see lib/rate-limit.ts for
+// the single-instance caveat).
+const leadLimiter = createRateLimiter({ windowMs: 60_000, max: 5 });
 
 function esc(value: string | undefined): string {
   return (value || "").replace(/[&<>"']/g, (c) =>
@@ -62,7 +53,7 @@ function notifyRecipients(): string[] {
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (isRateLimited(ip)) {
+  if (leadLimiter.isLimited(ip)) {
     return NextResponse.json({ error: "Too many requests. Please try again later." }, { status: 429 });
   }
 

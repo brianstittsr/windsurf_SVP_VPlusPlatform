@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readFile } from "node:fs/promises";
+import nodePath from "node:path";
 import { adminStorage } from "@/lib/firebase-admin";
 import {
   verifyScormSession,
   SCORM_SESSION_COOKIE,
 } from "@/lib/scorm-session";
 
+/** Filesystem fallback used when Firebase Storage is not configured. */
+const LOCAL_SCORM_DIR = nodePath.join(process.cwd(), "scorm-content");
+
 /**
  * GET /api/scorm/content/[...path]
- * Streams an extracted SCORM file from Firebase Storage at the same origin,
- * so SCORM content in an iframe can locate the runtime API on its parent.
+ * Streams an extracted SCORM file at the same origin so SCORM content in an
+ * iframe can locate the runtime API on its parent. Files are read from
+ * Firebase Storage when configured, otherwise from scorm-content/ on disk.
  * Requires a valid scorm_session cookie (minted by /api/scorm/token) whose
  * package id matches the requested path.
  * Path format: scorm/{packageId}/{file...}
@@ -18,13 +24,6 @@ export async function GET(
   ctx: { params: Promise<{ path: string[] }> }
 ) {
   try {
-    if (!adminStorage) {
-      return NextResponse.json(
-        { error: "Storage is not configured" },
-        { status: 503 }
-      );
-    }
-
     const { path } = await ctx.params;
     const filePath = path.join("/");
 
@@ -41,20 +40,36 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const file = adminStorage.bucket().file(filePath);
-    const [exists] = await file.exists();
-    if (!exists) {
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    let buffer: Buffer | null = null;
+    let contentType: string | null = null;
+    if (adminStorage) {
+      try {
+        const file = adminStorage.bucket().file(filePath);
+        const [exists] = await file.exists();
+        if (exists) {
+          [buffer] = await file.download();
+          const [metadata] = await file.getMetadata();
+          contentType = (metadata.contentType as string) || null;
+        }
+      } catch {
+        // Bucket missing/unreachable — fall through to the filesystem store.
+      }
     }
-
-    const [buffer] = await file.download();
-    const [metadata] = await file.getMetadata();
+    if (!buffer) {
+      // Without Firebase Storage the package lives under scorm-content/, where
+      // storagePath (scorm/{pkgId}/...) maps directly onto the directory tree.
+      const localPath = nodePath.join(LOCAL_SCORM_DIR, filePath);
+      try {
+        buffer = await readFile(localPath);
+      } catch {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+    }
 
     return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
-        "Content-Type":
-          (metadata.contentType as string) || guessContentType(filePath),
+        "Content-Type": contentType || guessContentType(filePath),
         "Cache-Control": "private, max-age=300",
       },
     });

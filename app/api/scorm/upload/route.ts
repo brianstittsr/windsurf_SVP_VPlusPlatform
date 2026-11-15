@@ -1,18 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mkdir, writeFile } from "node:fs/promises";
+import nodePath from "node:path";
 import JSZip from "jszip";
 import { adminAuth, adminDb, adminStorage } from "@/lib/firebase-admin";
+
+/** Filesystem fallback used when Firebase Storage is not configured. */
+const LOCAL_SCORM_DIR = nodePath.join(process.cwd(), "scorm-content");
 
 /**
  * POST /api/scorm/upload
  * Admin-only. Accepts multipart form: `file` (SCORM zip), `courseId`.
- * Extracts the package to Firebase Storage under scorm/{packageId}/,
- * parses imsmanifest.xml for launch metadata, and records a scormPackages doc.
+ * Extracts the package under scorm/{packageId}/ — to Firebase Storage when
+ * configured, otherwise to scorm-content/ on disk — parses imsmanifest.xml
+ * for launch metadata, and records a scormPackages doc.
  */
 export async function POST(req: NextRequest) {
   try {
-    if (!adminDb || !adminAuth || !adminStorage) {
+    if (!adminDb || !adminAuth) {
       return NextResponse.json(
-        { error: "Server storage is not configured" },
+        { error: "Server is not configured" },
         { status: 503 }
       );
     }
@@ -66,12 +72,12 @@ export async function POST(req: NextRequest) {
       manifest.match(/<title><!\[CDATA\[([^\]]+)\]\]><\/title>/i);
     const scoResource =
       manifest.match(
-        /<resource[^>]*(?:scormType|scormtype|adlcp:scormtype)=["']sco["'][^>]*href=["']([^"']+)["']/i
+        /<(?:\w+:)?resource[^>]*(?:scormType|scormtype|adlcp:scormtype)=["']sco["'][^>]*href=["']([^"']+)["']/i
       ) ||
       manifest.match(
-        /<resource[^>]*href=["']([^"']+)["'][^>]*(?:scormType|scormtype|adlcp:scormtype)=["']sco["']/i
+        /<(?:\w+:)?resource[^>]*href=["']([^"']+)["'][^>]*(?:scormType|scormtype|adlcp:scormtype)=["']sco["']/i
       );
-    const anyResource = manifest.match(/<resource[^>]*href=["']([^"']+)["']/i);
+    const anyResource = manifest.match(/<(?:\w+:)?resource[^>]*href=["']([^"']+)["']/i);
     const launchHref = (scoResource?.[1] || anyResource?.[1] || "").replace(
       /^\.?\//,
       ""
@@ -86,7 +92,15 @@ export async function POST(req: NextRequest) {
     // Create the package doc first to obtain its id for the storage path
     const pkgRef = adminDb.collection("scormPackages").doc();
     const storagePath = `scorm/${pkgRef.id}/`;
-    const bucket = adminStorage.bucket();
+    let bucket = adminStorage?.bucket() || null;
+    if (bucket) {
+      try {
+        const [exists] = await bucket.exists();
+        if (!exists) bucket = null;
+      } catch {
+        bucket = null;
+      }
+    }
 
     // Extract all files to storage
     const entries = Object.values(zip.files).filter((e) => !e.dir);
@@ -94,10 +108,20 @@ export async function POST(req: NextRequest) {
     await Promise.all(
       entries.map(async (entry) => {
         const buffer = await entry.async("nodebuffer");
-        await bucket.file(`${storagePath}${entry.name}`).save(buffer, {
-          resumable: false,
-          metadata: { contentType: guessContentType(entry.name) },
-        });
+        if (bucket) {
+          await bucket.file(`${storagePath}${entry.name}`).save(buffer, {
+            resumable: false,
+            metadata: { contentType: guessContentType(entry.name) },
+          });
+        } else {
+          const localPath = nodePath.join(
+            LOCAL_SCORM_DIR,
+            storagePath,
+            entry.name
+          );
+          await mkdir(nodePath.dirname(localPath), { recursive: true });
+          await writeFile(localPath, buffer);
+        }
         itemCount++;
       })
     );

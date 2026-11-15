@@ -26,13 +26,62 @@ interface ScormPlayerProps {
  */
 export function ScormPlayer({ enrollment, pkg }: ScormPlayerProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const docObserverRef = useRef<ResizeObserver | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [launchUrl, setLaunchUrl] = useState("");
+  // Natural size of the SCORM document and the scale applied to fit the
+  // available width (content wider than the frame is shrunk, never upscaled).
+  const [docSize, setDocSize] = useState<{ w: number; h: number } | null>(null);
+  const [wrapWidth, setWrapWidth] = useState(0);
+
+  const scale = docSize && wrapWidth > 0 ? Math.min(1, wrapWidth / docSize.w) : 1;
+  // At scale 1 the frame still fills the wrapper; when shrinking it keeps the
+  // document's natural width so the layout isn't re-compressed.
+  const frameW = docSize ? Math.max(docSize.w, wrapWidth) : 0;
+  const frameH = docSize ? docSize.h : 0;
+  const scaledH = docSize ? Math.ceil(docSize.h * scale) : 0;
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setWrapWidth(el.clientWidth));
+    observer.observe(el);
+    setWrapWidth(el.clientWidth);
+    return () => observer.disconnect();
+  }, []);
+
+  // Same-origin iframe: measure the SCORM document's real size after load and
+  // keep watching it (the package re-lays out when the learner navigates).
+  const handleLoad = () => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const doc = iframe.contentDocument;
+      if (!doc?.documentElement) return;
+      const measure = () => {
+        const w = Math.max(doc.documentElement.scrollWidth, 960);
+        const h = Math.max(doc.documentElement.scrollHeight, 400);
+        setDocSize((prev) => (prev?.w === w && prev.h === h ? prev : { w, h }));
+      };
+      measure();
+      docObserverRef.current?.disconnect();
+      const observer = new ResizeObserver(measure);
+      docObserverRef.current = observer;
+      observer.observe(doc.documentElement);
+      if (doc.body) observer.observe(doc.body);
+    } catch {
+      // Cross-origin or unreadable — keep the unscaled fallback sizing.
+    }
+  };
+
+  useEffect(() => () => docObserverRef.current?.disconnect(), []);
 
   useEffect(() => {
     let api: {
       terminate?: (callbackName: string, checkTerminated: boolean) => string;
+      isInitialized?: () => boolean;
     } | null = null;
     let mounted = true;
 
@@ -116,7 +165,10 @@ export function ScormPlayer({ enrollment, pkg }: ScormPlayerProps) {
     return () => {
       mounted = false;
       try {
-        api?.terminate?.("LMSFinish", true);
+        // terminate throws SCORM error 301 when the SCO never called
+        // lmsInitialize (e.g. unmount before the iframe finished loading, or
+        // a strict-mode remount) — only terminate a live session.
+        if (api?.isInitialized?.()) api.terminate?.("LMSFinish", true);
       } catch {
         // best-effort terminate
       }
@@ -138,13 +190,30 @@ export function ScormPlayer({ enrollment, pkg }: ScormPlayerProps) {
           <p className="text-destructive">{error}</p>
         </div>
       ) : (
-        <iframe
-          ref={iframeRef}
-          src={launchUrl || undefined}
-          title={pkg.title || "SCORM Course"}
-          className="w-full min-h-[600px] rounded-lg border bg-white"
-          allow="autoplay; fullscreen"
-        />
+        <div
+          ref={wrapRef}
+          className="w-full rounded-lg border bg-white overflow-hidden"
+          style={{ height: docSize ? scaledH : undefined }}
+        >
+          <iframe
+            ref={iframeRef}
+            src={launchUrl || undefined}
+            onLoad={handleLoad}
+            title={pkg.title || "SCORM Course"}
+            className="block"
+            style={
+              docSize
+                ? {
+                    width: frameW,
+                    height: frameH,
+                    transform: `scale(${scale})`,
+                    transformOrigin: "0 0",
+                  }
+                : { width: "100%", minHeight: 600 }
+            }
+            allow="autoplay; fullscreen"
+          />
+        </div>
       )}
     </div>
   );

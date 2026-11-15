@@ -36,7 +36,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { ArrowLeft, CheckCircle, Award, FileText, Video } from "lucide-react";
+import { ArrowLeft, CheckCircle, Award, ClipboardList, Download, FileText, Video } from "lucide-react";
 
 export default function LearnPage() {
   const params = useParams<{ enrollmentId: string }>();
@@ -253,8 +253,12 @@ export default function LearnPage() {
                   >
                     {isDone ? (
                       <CheckCircle className="h-4 w-4 shrink-0 text-green-600" />
-                    ) : m.type === "video" ? (
+                    ) : m.type === "video" || m.type === "live" ? (
                       <Video className="h-4 w-4 shrink-0" />
+                    ) : m.type === "assignment" ? (
+                      <ClipboardList className="h-4 w-4 shrink-0" />
+                    ) : m.type === "download" ? (
+                      <Download className="h-4 w-4 shrink-0" />
                     ) : m.type === "document" ? (
                       <FileText className="h-4 w-4 shrink-0" />
                     ) : (

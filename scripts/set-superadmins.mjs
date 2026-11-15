@@ -4,65 +4,23 @@
  * For each SUPER_ADMIN_EMAILS entry:
  *  1. Find (or create) the teamMembers doc by email and set role: "admin".
  *  2. If a Firebase Auth user exists for the email, link firebaseUid on the
- *     teamMember doc and upsert users/{uid} with role: "admin" so the
- *     Firestore rules' isAdmin() check (users/{uid}.role == 'admin') applies.
+ *     teamMember doc and upsert roles/{uid} with role: "admin" so the
+ *     Firestore rules' isAdmin() check (roles/{uid}.role == 'admin') applies.
  *
  * Loads credentials from .env.local using the same env vars as lib/firebase-admin.ts.
  * Run: node scripts/set-superadmins.mjs
  */
 
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
-import { initializeApp, getApps, cert } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(__dirname, "..");
+import { FieldValue } from "firebase-admin/firestore";
+import { getDb, getAdminAuth } from "./lib/admin-init.mjs";
 
 const SUPER_ADMIN_EMAILS = [
   "bstitt@strategicvalueplus.com",
   "mhundal@strategicvalueplus.com",
 ];
 
-// Parse .env.local without printing values
-const envPath = resolve(ROOT, ".env.local");
-for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed.startsWith("#")) continue;
-  const eq = trimmed.indexOf("=");
-  if (eq === -1) continue;
-  const key = trimmed.slice(0, eq).trim();
-  let value = trimmed.slice(eq + 1).trim();
-  if (
-    (value.startsWith('"') && value.endsWith('"')) ||
-    (value.startsWith("'") && value.endsWith("'"))
-  ) {
-    value = value.slice(1, -1);
-  }
-  if (!(key in process.env)) process.env[key] = value;
-}
-
-const pick = (...names) => names.map((n) => process.env[n]).find(Boolean);
-
-const projectId = pick("FIREBASE_PROJECT_ID", "FIREBASE_ADMIN_PROJECT_ID");
-const clientEmail = pick("FIREBASE_CLIENT_EMAIL", "FIREBASE_ADMIN_CLIENT_EMAIL");
-const privateKey = pick("FIREBASE_PRIVATE_KEY", "FIREBASE_ADMIN_PRIVATE_KEY")?.replace(/\\n/g, "\n");
-
-if (getApps().length === 0) {
-  if (projectId && clientEmail && privateKey) {
-    initializeApp({ credential: cert({ projectId, clientEmail, privateKey }) });
-  } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    initializeApp();
-  } else {
-    console.error("Missing Firebase Admin credentials in .env.local");
-    process.exit(1);
-  }
-}
-
-const db = getFirestore();
-const auth = getAuth();
+const db = getDb();
+const auth = getAdminAuth();
 
 const findTeamMemberByEmail = async (email) => {
   const target = email.toLowerCase().trim();
@@ -117,6 +75,8 @@ for (const email of SUPER_ADMIN_EMAILS) {
     } catch (err) {
       if (err?.code === "auth/user-not-found") {
         console.log("No Firebase Auth account for this email yet");
+      } else if (err?.code === "auth/configuration-not-found") {
+        console.log("Firebase Auth is not initialized on this project yet");
       } else {
         throw err;
       }
@@ -124,13 +84,13 @@ for (const email of SUPER_ADMIN_EMAILS) {
   }
 
   if (uid) {
-    await db.collection("users").doc(uid).set(
-      { role: "admin", email, updatedAt: FieldValue.serverTimestamp() },
+    await db.collection("roles").doc(uid).set(
+      { role: "admin", firebaseUid: uid, email, updatedAt: FieldValue.serverTimestamp() },
       { merge: true }
     );
-    console.log(`users/${uid}: upserted with role "admin" (drives isAdmin() in firestore.rules)`);
+    console.log(`roles/${uid}: upserted with role "admin" (drives isAdmin() in firestore.rules)`);
   } else {
-    console.log("Skipped users doc — no auth UID known yet. Re-run after this user signs up/in.");
+    console.log("Skipped roles doc — no auth UID known yet. Re-run after this user signs up/in.");
   }
 }
 
