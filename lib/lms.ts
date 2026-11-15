@@ -66,13 +66,11 @@ export function generateSlug(title: string): string {
 export async function listCourses(publishedOnly = true): Promise<CourseDoc[]> {
   if (!db) return [];
   const ref = collection(db, COLLECTIONS.COURSES);
-  const q = publishedOnly
-    ? query(ref, where("published", "==", true))
-    : query(ref);
-  const snap = await getDocs(q);
+  const snap = await getDocs(ref);
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() }) as CourseDoc)
-    .filter((course) => course.archived !== true);
+    .filter((course) => course.archived !== true)
+    .filter((course) => !publishedOnly || (course.isPublished ?? course.published) === true);
 }
 
 export async function getCourse(courseId: string): Promise<CourseDoc | null> {
@@ -91,6 +89,13 @@ export async function saveCourse(
   }
   const data = stripUndefined({ ...course, updatedAt: Timestamp.now() });
   if (!data.slug && data.title) data.slug = generateSlug(data.title);
+  // Mirror ported <-> legacy fields so both readers see consistent state
+  if (course.isPublished !== undefined) data.published = course.isPublished;
+  if (course.published !== undefined) data.isPublished = course.published;
+  if (course.priceInCents !== undefined) data.priceCents = course.priceInCents;
+  if (course.priceCents !== undefined) data.priceInCents = course.priceCents;
+  if (course.compareAtPriceInCents !== undefined) data.compareAtPriceCents = course.compareAtPriceInCents;
+  if (course.compareAtPriceCents !== undefined) data.compareAtPriceInCents = course.compareAtPriceCents;
   if (courseId) {
     await updateDoc(doc(db, COLLECTIONS.COURSES, courseId), data);
     return courseId;
@@ -110,6 +115,7 @@ export async function publishCourse(
   if (!db) return;
   const data: Record<string, unknown> = {
     published,
+    isPublished: published,
     updatedAt: Timestamp.now(),
   };
   if (published) {
@@ -124,6 +130,7 @@ export async function deleteCourse(courseId: string): Promise<void> {
   await updateDoc(doc(db, COLLECTIONS.COURSES, courseId), {
     archived: true,
     published: false,
+    isPublished: false,
     archivedAt: Timestamp.now(),
     updatedAt: Timestamp.now(),
   });

@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     if (!enrollment || enrollment.courseId !== courseId) {
       return NextResponse.json({ error: "Enrollment not found" }, { status: 404 });
     }
-    if (enrollment.userId !== learner.learnerId && !isStaffRole(learner.actor.teamMember.role)) {
+    if (enrollment.studentId !== learner.learnerId && !isStaffRole(learner.actor.teamMember.role)) {
       return NextResponse.json({ error: "Not your enrollment" }, { status: 403 });
     }
 
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
     const attemptRef = db.collection("lms_quiz_attempts").doc();
     await attemptRef.set({
       id: attemptRef.id,
-      odUserId: enrollment.userId,
+      studentId: enrollment.studentId,
       lessonId,
       courseId,
       enrollmentId,
@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
     let progressPercentage = enrollment.progressPercentage;
     if (passed) {
       await setLessonCompleteServer({
-        learnerId: enrollment.userId,
+        learnerId: enrollment.studentId,
         lessonId,
         courseId,
         enrollmentId,
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
       const result = await recalcEnrollmentProgress({
         enrollmentId,
         courseId,
-        learnerId: enrollment.userId,
+        learnerId: enrollment.studentId,
         recipientName: learner.displayName,
       });
       progressPercentage = result.progressPercentage;

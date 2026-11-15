@@ -429,7 +429,13 @@ export async function createCourse(data: {
     updatedAt: Timestamp.now(),
   };
 
-  await setDoc(newDocRef, courseDoc);
+  await setDoc(newDocRef, {
+    ...courseDoc,
+    // Legacy mirrors — kept until the legacy schema is retired
+    published: courseDoc.isPublished,
+    priceCents: courseDoc.priceInCents,
+    compareAtPriceCents: courseDoc.compareAtPriceInCents,
+  });
 
   // Update category course count
   if (data.categoryId) {
@@ -512,8 +518,13 @@ export async function updateCourse(
   if (!db) throw new Error("Firebase not initialized");
 
   const docRef = doc(db, LMS_COLLECTIONS.COURSES, courseId);
+  // Mirror ported fields into their legacy counterparts during the transition
+  const mirrored: Record<string, unknown> = { ...updates };
+  if (updates.isPublished !== undefined) mirrored.published = updates.isPublished;
+  if (updates.priceInCents !== undefined) mirrored.priceCents = updates.priceInCents;
+  if (updates.compareAtPriceInCents !== undefined) mirrored.compareAtPriceCents = updates.compareAtPriceInCents;
   await updateDoc(docRef, {
-    ...updates,
+    ...mirrored,
     updatedAt: serverTimestamp(),
   });
 }
@@ -524,6 +535,7 @@ export async function publishCourse(courseId: string): Promise<void> {
   const docRef = doc(db, LMS_COLLECTIONS.COURSES, courseId);
   await updateDoc(docRef, {
     isPublished: true,
+    published: true,
     publishedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });

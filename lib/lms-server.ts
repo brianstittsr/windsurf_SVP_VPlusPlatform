@@ -17,7 +17,7 @@ import { LMS_COLLECTIONS } from "@/lib/firebase-lms";
 
 export interface StaffOrLearner {
   actor: AuthenticatedActor;
-  /** teamMembers doc id — the key used in enrollment.userId / progress.studentId */
+  /** teamMembers doc id — the key used in enrollment.studentId / progress.studentId */
   learnerId: string;
   displayName: string;
   email: string;
@@ -51,7 +51,7 @@ export async function requireLearner(request: NextRequest): Promise<StaffOrLearn
 
 export interface ServerEnrollment {
   id: string;
-  userId: string;
+  studentId: string;
   courseId: string;
   progressPercentage: number;
   completedAt: Timestamp | null;
@@ -194,9 +194,14 @@ export async function recalcEnrollmentProgress(input: {
   const enrollmentRef = db.collection(LMS_COLLECTIONS.ENROLLMENTS).doc(input.enrollmentId);
   const updates: Record<string, unknown> = {
     progressPercentage,
+    // Legacy mirror fields — kept in sync until the legacy schema is retired
+    progressPercent: progressPercentage,
     lastAccessedAt: FieldValue.serverTimestamp(),
   };
-  if (completed) updates.completedAt = Timestamp.now();
+  if (completed) {
+    updates.completedAt = Timestamp.now();
+    updates.status = "completed";
+  }
   await enrollmentRef.update(updates);
 
   let certificateId: string | null = null;
@@ -237,37 +242,12 @@ export async function issueCertificateIfComplete(input: {
   if (!enrollment.completedAt) return null;
   if (enrollment.certificateId) return enrollment.certificateId;
 
-  const courseSnap = await db.collection(LMS_COLLECTIONS.COURSES).doc(input.courseId).get();
-  const courseTitle = (courseSnap.data()?.title as string) || "Course";
-
-  const certRef = db.collection(LMS_COLLECTIONS.CERTIFICATES).doc();
-  const certificateNumber = `CQ-${Date.now().toString(36).toUpperCase()}-${Math.random()
-    .toString(36)
-    .slice(2, 8)
-    .toUpperCase()}`;
-
-  await certRef.set({
-    id: certRef.id,
-    studentId: input.learnerId,
-    certificateType: "course",
-    courseId: input.courseId,
-    learningPathId: null,
-    workshopId: null,
-    assessmentId: null,
-    title: `${courseTitle} — Certificate of Completion`,
-    recipientName: input.recipientName,
-    issuedAt: Timestamp.now(),
-    certificateNumber,
-    pdfUrl: null,
-    verificationUrl: `/certificate/${certRef.id}`,
-  });
-
-  await enrollmentRef.update({
-    certificateIssuedAt: Timestamp.now(),
-    certificateId: certRef.id,
-  });
-
-  return certRef.id;
+  // Single issuer: lib/lms-certificates.tryIssueCertificate issues the
+  // EFVS-numbered cert, stores the PDF, and stamps certificateId back on
+  // the enrollment. It is idempotent and re-verifies completion itself.
+  const { tryIssueCertificate } = await import("@/lib/lms-certificates");
+  const result = await tryIssueCertificate(input.enrollmentId, input.learnerId);
+  return result.certificateId ?? null;
 }
 
 // ---------------------------------------------------------------------------

@@ -1795,6 +1795,20 @@ export interface CourseDoc {
   tags?: string[];
   isFeatured?: boolean;
   published: boolean;
+  /** Ported LMS fields — canonical going forward; mirrored with published/priceCents during transition */
+  isPublished?: boolean;
+  priceInCents?: number;
+  compareAtPriceInCents?: number;
+  isFree?: boolean;
+  thumbnailUrl?: string | null;
+  thumbnailImageId?: string | null;
+  minSubscriptionTierId?: string | null;
+  stripePriceId?: string | null;
+  stripeProductId?: string | null;
+  enrollmentCount?: number;
+  estimatedDurationMinutes?: number;
+  prerequisites?: string[];
+  previewVideoUrl?: string | null;
   publishedAt?: Timestamp;
   archived?: boolean;
   displayOrder?: number;
@@ -1886,9 +1900,13 @@ export interface EnrollmentDoc {
   organizationId?: string; // B2B org purchase
   status: "active" | "completed" | "expired" | "cancelled";
   progressPercent: number;
+  /** Ported LMS fields — canonical going forward; mirrored with progressPercent/status during transition */
+  progressPercentage?: number;
+  certificateIssuedAt?: Timestamp | null;
+  certificateId?: string | null;
   enrolledAt: Timestamp;
-  completedAt?: Timestamp;
-  lastAccessedAt?: Timestamp;
+  completedAt?: Timestamp | null;
+  lastAccessedAt?: Timestamp | null;
   paymentId?: string;
   orderId?: string;
   updatedAt?: Timestamp;

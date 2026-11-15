@@ -42,13 +42,13 @@ export async function POST(request: NextRequest) {
     if (!enrollment || enrollment.courseId !== courseId) {
       return NextResponse.json({ error: "Enrollment not found" }, { status: 404 });
     }
-    const owns = enrollment.userId === learner.learnerId;
+    const owns = enrollment.studentId === learner.learnerId;
     if (!owns && !isStaffRole(learner.actor.teamMember.role)) {
       return NextResponse.json({ error: "Not your enrollment" }, { status: 403 });
     }
 
     await setLessonCompleteServer({
-      learnerId: enrollment.userId,
+      learnerId: enrollment.studentId,
       lessonId,
       courseId,
       enrollmentId,
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
     const result = await recalcEnrollmentProgress({
       enrollmentId,
       courseId,
-      learnerId: enrollment.userId,
+      learnerId: enrollment.studentId,
       recipientName: learner.displayName,
     });
 

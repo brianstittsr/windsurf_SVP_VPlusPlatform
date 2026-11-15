@@ -229,7 +229,18 @@ for (let mi = 0; mi < modules.length; mi++) {
 }
 
 await db.collection("courses").doc(courseId).set(
-  { estimatedDurationMinutes: modules.reduce((s, m) => s + (m.minutes || 0), 0), updatedAt: now },
+  {
+    estimatedDurationMinutes: modules.reduce((s, m) => s + (m.minutes || 0), 0),
+    // Canonical ported fields — keep mirrored legacy fields consistent
+    isPublished: true,
+    published: true,
+    isFree: false,
+    priceInCents: 9900,
+    priceCents: 9900,
+    compareAtPriceInCents: 14900,
+    compareAtPriceCents: 14900,
+    updatedAt: now,
+  },
   { merge: true }
 );
 console.log(`done: ${modules.length} modules, ${lessonCount} lessons on course ${courseId}`);

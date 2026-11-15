@@ -14,6 +14,17 @@ export interface CertificateIssueResult {
 /** True when every course module and required exam is complete for the enrollment. */
 export async function enrollmentIsComplete(enrollment: EnrollmentDoc, courseId: string): Promise<boolean> {
   if (!adminDb) return false;
+  // Ported-shape fast path: completedAt is only stamped at 100%.
+  if (enrollment.completedAt) return true;
+
+  // Ported-shape check: every courseLesson has a completed lessonProgress doc.
+  const lessons = await adminDb.collection(COLLECTIONS.COURSE_LESSONS).where("courseId", "==", courseId).get();
+  if (!lessons.empty) {
+    const progress = await adminDb.collection(COLLECTIONS.LESSON_PROGRESS).where("enrollmentId", "==", enrollment.id).where("isCompleted", "==", true).get();
+    const completedIds = new Set(progress.docs.map((d) => d.get("lessonId")));
+    if (lessons.docs.every((lesson) => completedIds.has(lesson.id))) return true;
+  }
+
   const modules = await adminDb.collection(COLLECTIONS.COURSE_MODULES).where("courseId", "==", courseId).get();
   if (modules.empty) {
     const [runtime, banks] = await Promise.all([
@@ -55,7 +66,11 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
   const enrollmentSnap = await adminDb.collection(COLLECTIONS.ENROLLMENTS).doc(enrollmentId).get();
   if (!enrollmentSnap.exists) return { status: "not_eligible" };
   const enrollment = { id: enrollmentSnap.id, ...enrollmentSnap.data() } as EnrollmentDoc;
-  if (!["active", "completed"].includes(enrollment.status)) return { status: "not_eligible" };
+  // Ported enrollments may not carry status; only explicitly inactive ones are ineligible.
+  if (enrollment.status === "cancelled" || enrollment.status === "expired") return { status: "not_eligible" };
+
+  // Dedupe on the enrollment's recorded certificate first, then by query.
+  if (enrollment.certificateId) return { status: "existing", certificateId: enrollment.certificateId };
 
   const existing = await adminDb.collection(COLLECTIONS.CERTIFICATES).where("enrollmentId", "==", enrollment.id).limit(1).get();
   if (!existing.empty) {
@@ -71,13 +86,14 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
 
   const studentSnap = await adminDb.collection(COLLECTIONS.TEAM_MEMBERS).doc(enrollment.studentId).get();
   if (!studentSnap.exists) return { status: "not_eligible" };
-  const student = studentSnap.data() as { firstName?: string; lastName?: string };
+  const student = studentSnap.data() as { firstName?: string; lastName?: string; firebaseUid?: string };
+  const firebaseUid = enrollment.firebaseUid || student.firebaseUid || "";
   const now = Timestamp.now();
   const certRef = adminDb.collection(COLLECTIONS.CERTIFICATES).doc();
   const certData = {
     certificateNumber: await certificateNumber(),
     studentId: enrollment.studentId,
-    firebaseUid: enrollment.firebaseUid,
+    firebaseUid: firebaseUid,
     studentName: `${student.firstName || ""} ${student.lastName || ""}`.trim(),
     courseId: enrollment.courseId,
     courseCode: course.code,
@@ -92,14 +108,14 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
   };
   const cert = { id: certRef.id, ...certData } as unknown as CertificateDoc;
   const pdfBytes = createCertificatePdfBytes(cert);
-  const storagePath = `student-documents/${enrollment.firebaseUid}/certificates/${certRef.id}.pdf`;
+  const storagePath = `student-documents/${firebaseUid}/certificates/${certRef.id}.pdf`;
   await adminStorage.bucket().file(storagePath).save(Buffer.from(pdfBytes), {
     resumable: false,
-    metadata: { contentType: "application/pdf", cacheControl: "private, no-store", metadata: { firebaseUid: enrollment.firebaseUid, certificateId: certRef.id } },
+    metadata: { contentType: "application/pdf", cacheControl: "private, no-store", metadata: { firebaseUid: firebaseUid, certificateId: certRef.id } },
   });
   const checksumSha256 = createHash("sha256").update(Buffer.from(pdfBytes)).digest("hex");
   const studentDocument: Omit<StudentDocumentDoc, "id"> = {
-    firebaseUid: enrollment.firebaseUid,
+    firebaseUid: firebaseUid,
     studentId: enrollment.studentId,
     kind: "course_certificate",
     displayName: `${course.code} completion certificate`,
@@ -115,6 +131,7 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
     createdAt: now as unknown as StudentDocumentDoc["createdAt"],
   };
   await certRef.set(certData);
+  await enrollmentSnap.ref.update({ certificateId: certRef.id, certificateIssuedAt: now });
   await adminDb.collection(COLLECTIONS.STUDENT_DOCUMENTS).doc(`certificate_${certRef.id}`).set(studentDocument);
   await adminDb.collection(COLLECTIONS.AUDIT_LOGS).add({
     actorId,
