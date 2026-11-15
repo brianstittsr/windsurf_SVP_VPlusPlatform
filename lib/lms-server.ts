@@ -97,7 +97,7 @@ export async function ensureEnrollment(
   const ref = db.collection(LMS_COLLECTIONS.ENROLLMENTS).doc();
   await ref.set({
     id: ref.id,
-    userId: learnerId,
+    studentId: learnerId,
     courseId,
     enrolledAt: Timestamp.now(),
     completedAt: null,

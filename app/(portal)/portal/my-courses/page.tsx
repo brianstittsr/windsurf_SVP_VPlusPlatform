@@ -60,7 +60,8 @@ export default function MyCoursesPage() {
     }
   };
 
-  const filteredEnrollments = enrollments.filter((e) => {
+  const visibleEnrollments = enrollments.filter((e) => e.course != null);
+  const filteredEnrollments = visibleEnrollments.filter((e) => {
     if (activeTab === "all") return true;
     if (activeTab === "in-progress") return e.progressPercentage > 0 && e.progressPercentage < 100;
     if (activeTab === "completed") return e.progressPercentage === 100;
@@ -69,10 +70,10 @@ export default function MyCoursesPage() {
   });
 
   const stats = {
-    total: enrollments.length,
-    inProgress: enrollments.filter((e) => e.progressPercentage > 0 && e.progressPercentage < 100).length,
-    completed: enrollments.filter((e) => e.progressPercentage === 100).length,
-    notStarted: enrollments.filter((e) => e.progressPercentage === 0).length,
+    total: visibleEnrollments.length,
+    inProgress: visibleEnrollments.filter((e) => e.progressPercentage > 0 && e.progressPercentage < 100).length,
+    completed: visibleEnrollments.filter((e) => e.progressPercentage === 100).length,
+    notStarted: visibleEnrollments.filter((e) => e.progressPercentage === 0).length,
   };
 
   if (loading) {
