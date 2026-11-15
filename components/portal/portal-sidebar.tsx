@@ -85,6 +85,7 @@ export function PortalSidebar() {
 
   const handleSignOut = async () => {
     if (auth) await signOut(auth);
+    await fetch("/api/auth/session", { method: "DELETE" }).catch(() => {});
     router.push("/sign-in");
   };
 

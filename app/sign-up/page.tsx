@@ -95,6 +95,10 @@ export default function SignUpPage() {
         });
         const profileResult = await profileResponse.json();
         if (!profileResponse.ok) throw new Error(profileResult.error || "Could not create your student profile");
+        await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
       } catch (authError: unknown) {
         const code = (authError as { code?: string }).code;
         if (code === "auth/email-already-in-use") {

@@ -81,6 +81,10 @@ function RegistrationClaimContent() {
         throw new Error("Sign in with the email address that received this invitation.");
       }
       const idToken = await user.getIdToken();
+      await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
       const claimResponse = await fetch("/api/registration/claim", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${idToken}` },

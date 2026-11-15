@@ -80,6 +80,10 @@ export default function SignInPage() {
           const profileResult = await profileResponse.json();
           throw new Error(profileResult.error || "Student profile setup requires EFVS support");
         }
+        await fetch("/api/auth/session", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
       } catch (authError: unknown) {
         const code = (authError as { code?: string }).code;
         if (code === "auth/user-not-found") {
