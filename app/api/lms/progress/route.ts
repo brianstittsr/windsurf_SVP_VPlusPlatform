@@ -43,15 +43,21 @@ export async function GET(request: NextRequest) {
     const target = learner.isStaff && studentIdParam ? studentIdParam : learner.learnerId;
 
     const db = requireAdminDb();
-    let q = db
+    // Single-field query only — no composite index exists on
+    // (studentId, courseId) / (studentId, lessonId); filter in memory.
+    const snap = await db
       .collection(LMS_COLLECTIONS.LESSON_PROGRESS)
-      .where("studentId", "==", target);
-    if (courseId) q = q.where("courseId", "==", courseId);
-    if (lessonId) q = q.where("lessonId", "==", lessonId);
-
-    const snap = await q.get();
+      .where("studentId", "==", target)
+      .get();
+    const rows = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }) as Record<string, unknown>)
+      .filter(
+        (r) =>
+          (!courseId || r.courseId === courseId) &&
+          (!lessonId || r.lessonId === lessonId)
+      );
     return NextResponse.json({
-      data: snap.docs.map((d) => serializeFirestoreData({ id: d.id, ...d.data() })),
+      data: rows.map((r) => serializeFirestoreData(r)),
     });
   } catch (error) {
     return handleError(error);
