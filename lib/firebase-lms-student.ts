@@ -16,14 +16,19 @@ import type { LessonDoc } from "./firebase-lms";
 export interface LessonProgressDoc {
   id: string;
   studentId: string;
+  firebaseUid?: string | null;
   lessonId: string;
   courseId: string;
   enrollmentId: string;
+  moduleId?: string | null;
+  status?: "not-started" | "in-progress" | "completed";
   startedAt: Timestamp;
   completedAt: Timestamp | null;
   progressSeconds: number;
+  timeSpentSeconds?: number;
   isCompleted: boolean;
   notes: string | null;
+  updatedAt?: Timestamp;
 }
 
 export interface QuizQuestion {

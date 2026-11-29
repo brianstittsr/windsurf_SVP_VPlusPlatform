@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { Timestamp } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "./firebase-admin";
+import { hasTrainingAccess } from "./lms-integrity";
 import { COLLECTIONS, type TeamMemberDoc } from "./schema";
 import {
   LMS_COLLECTIONS,
@@ -136,12 +137,11 @@ export async function getEnrollmentForLearner(
     .collection(LMS_COLLECTIONS.ENROLLMENTS)
     .where("studentId", "==", learnerId)
     .where("courseId", "==", courseId)
-    .limit(1)
     .get();
 
-  if (snapshot.empty) return null;
-  const docSnap = snapshot.docs[0];
-  return { id: docSnap.id, ...docSnap.data() } as EnrollmentDoc;
+  const docSnap = snapshot.docs.find((doc) => hasTrainingAccess(doc.data()));
+  if (!docSnap) return null;
+  return { ...docSnap.data(), id: docSnap.id } as EnrollmentDoc;
 }
 
 /**
@@ -162,6 +162,8 @@ export async function ensureEnrollmentForLearner(
     id: ref.id,
     studentId: learnerId,
     courseId,
+    status: "active",
+    progressPercent: 0,
     enrolledAt: Timestamp.now(),
     completedAt: null,
     progressPercentage: 0,
@@ -170,7 +172,7 @@ export async function ensureEnrollmentForLearner(
     certificateId: null,
   };
   await ref.set(enrollment);
-  return enrollment as EnrollmentDoc;
+  return enrollment as unknown as EnrollmentDoc;
 }
 
 export async function getApprovedGuardianConsent(learnerId: string): Promise<GPTGuardianLinkDoc | null> {
@@ -365,40 +367,21 @@ export async function buildClientState(input: {
   };
 }
 
+export interface CourseCompletionInfo {
+  progressPercentage: number;
+  courseCompleted: boolean;
+  certificateId: string | null;
+}
+
 export async function markLessonCompleteAdmin(input: {
   learnerId: string;
   lessonId: string;
   courseId: string;
   enrollmentId: string;
-}): Promise<void> {
+}): Promise<CourseCompletionInfo> {
   const db = requireAdminDb();
-  const progressSnapshot = await db
-    .collection(LMS_COLLECTIONS.LESSON_PROGRESS)
-    .where("studentId", "==", input.learnerId)
-    .where("lessonId", "==", input.lessonId)
-    .limit(1)
-    .get();
-
-  if (progressSnapshot.empty) {
-    const docRef = db.collection(LMS_COLLECTIONS.LESSON_PROGRESS).doc();
-    await docRef.set({
-      id: docRef.id,
-      studentId: input.learnerId,
-      lessonId: input.lessonId,
-      courseId: input.courseId,
-      enrollmentId: input.enrollmentId,
-      startedAt: Timestamp.now(),
-      completedAt: Timestamp.now(),
-      progressSeconds: 0,
-      isCompleted: true,
-      notes: null,
-    });
-  } else {
-    await progressSnapshot.docs[0].ref.update({
-      isCompleted: true,
-      completedAt: Timestamp.now(),
-    });
-  }
+  const { setLessonCompleteServer } = await import("@/lib/lms-server");
+  await setLessonCompleteServer({ ...input, completed: true });
 
   // Recompute enrollment % and issue the completion certificate server-side.
   const memberSnap = await db
@@ -412,12 +395,17 @@ export async function markLessonCompleteAdmin(input: {
     "Learner";
 
   const { recalcEnrollmentProgress } = await import("@/lib/lms-server");
-  await recalcEnrollmentProgress({
+  const result = await recalcEnrollmentProgress({
     enrollmentId: input.enrollmentId,
     courseId: input.courseId,
     learnerId: input.learnerId,
     recipientName,
   });
+  return {
+    progressPercentage: result.progressPercentage,
+    courseCompleted: result.completed,
+    certificateId: result.certificateId,
+  };
 }
 
 export function nextStage(stage: GPTLessonStage): GPTLessonStage | null {

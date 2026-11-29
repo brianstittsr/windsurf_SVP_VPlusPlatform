@@ -191,14 +191,19 @@ export interface EnrollmentDoc {
 export interface LessonProgressDoc {
   id: string;
   studentId: string;
+  firebaseUid?: string | null;
   lessonId: string;
   courseId: string;
   enrollmentId: string;
+  moduleId?: string | null;
+  status?: "not-started" | "in-progress" | "completed";
   startedAt: Timestamp;
   completedAt: Timestamp | null;
   progressSeconds: number;
+  timeSpentSeconds?: number;
   isCompleted: boolean;
   notes: string | null;
+  updatedAt?: Timestamp;
 }
 
 export interface WorkshopDoc {
@@ -883,115 +888,6 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentDoc[
   const params = userId ? `?studentId=${encodeURIComponent(userId)}` : "";
   const rows = await lmsAuthedJson<EnrollmentDoc[]>(`/api/lms/enrollments${params}`);
   return rows.map(reviveFirestoreData);
-}
-
-export async function updateLessonProgress(data: {
-  studentId: string;
-  lessonId: string;
-  courseId: string;
-  enrollmentId: string;
-  progressSeconds?: number;
-  isCompleted?: boolean;
-  notes?: string;
-}): Promise<LessonProgressDoc> {
-  if (!db) throw new Error("Firebase not initialized");
-
-  const progressRef = collection(db, LMS_COLLECTIONS.LESSON_PROGRESS);
-  const q = query(
-    progressRef,
-    where("studentId", "==", data.studentId),
-    where("lessonId", "==", data.lessonId),
-    limit(1)
-  );
-  const snapshot = await getDocs(q);
-
-  let progressDoc: LessonProgressDoc;
-
-  if (snapshot.empty) {
-    // Create new progress
-    const newDocRef = doc(progressRef);
-    progressDoc = {
-      id: newDocRef.id,
-      studentId: data.studentId,
-      lessonId: data.lessonId,
-      courseId: data.courseId,
-      enrollmentId: data.enrollmentId,
-      startedAt: Timestamp.now(),
-      completedAt: data.isCompleted ? Timestamp.now() : null,
-      progressSeconds: data.progressSeconds || 0,
-      isCompleted: data.isCompleted || false,
-      notes: data.notes || null,
-    };
-    await setDoc(newDocRef, progressDoc);
-  } else {
-    // Update existing progress
-    const existingDoc = snapshot.docs[0];
-    const updates: Partial<LessonProgressDoc> = {};
-    
-    if (data.progressSeconds !== undefined) {
-      updates.progressSeconds = data.progressSeconds;
-    }
-    if (data.isCompleted !== undefined) {
-      updates.isCompleted = data.isCompleted;
-      if (data.isCompleted) {
-        updates.completedAt = Timestamp.now();
-      }
-    }
-    if (data.notes !== undefined) {
-      updates.notes = data.notes;
-    }
-
-    await updateDoc(existingDoc.ref, updates);
-    progressDoc = { ...existingDoc.data(), ...updates } as LessonProgressDoc;
-  }
-
-  // Update enrollment progress
-  await updateEnrollmentProgress(data.enrollmentId, data.courseId);
-
-  // Award points if lesson completed
-  if (data.isCompleted) {
-    await awardPoints(data.studentId, 10, "lesson_completed");
-  }
-
-  return progressDoc;
-}
-
-async function updateEnrollmentProgress(
-  enrollmentId: string,
-  courseId: string
-): Promise<void> {
-  if (!db) throw new Error("Firebase not initialized");
-
-  // Get total lessons for course
-  const lessons = await getCourseLessons(courseId);
-  const totalLessons = lessons.length;
-
-  if (totalLessons === 0) return;
-
-  // Get completed lessons
-  const progressRef = collection(db, LMS_COLLECTIONS.LESSON_PROGRESS);
-  const q = query(
-    progressRef,
-    where("enrollmentId", "==", enrollmentId),
-    where("isCompleted", "==", true)
-  );
-  const snapshot = await getDocs(q);
-  const completedLessons = snapshot.size;
-
-  const progressPercentage = Math.round((completedLessons / totalLessons) * 100);
-
-  const enrollmentRef = doc(db, LMS_COLLECTIONS.ENROLLMENTS, enrollmentId);
-  const updates: Partial<EnrollmentDoc> = {
-    progressPercentage,
-    lastAccessedAt: Timestamp.now(),
-  };
-
-  // Check if course is completed
-  if (progressPercentage === 100) {
-    updates.completedAt = Timestamp.now();
-  }
-
-  await updateDoc(enrollmentRef, updates);
 }
 
 // ============================================================================

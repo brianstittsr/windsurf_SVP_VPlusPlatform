@@ -11,9 +11,11 @@ import type { NextRequest } from "next/server";
 import {
   requireAdminDb,
   requireAuthenticatedActor,
+  GPTLessonAuthError,
   type AuthenticatedActor,
 } from "@/lib/gpt-lesson-server";
 import { LMS_COLLECTIONS } from "@/lib/firebase-lms";
+import { completionPercentage, hasTrainingAccess } from "@/lib/lms-integrity";
 
 export interface StaffOrLearner {
   actor: AuthenticatedActor;
@@ -50,9 +52,11 @@ export async function requireLearner(request: NextRequest): Promise<StaffOrLearn
 // ---------------------------------------------------------------------------
 
 export interface ServerEnrollment {
+  status?: string;
   id: string;
   studentId: string;
   courseId: string;
+  firebaseUid?: string;
   progressPercentage: number;
   completedAt: Timestamp | null;
   certificateId: string | null;
@@ -106,6 +110,8 @@ export async function ensureEnrollment(
     certificateIssuedAt: null,
     certificateId: null,
     purchaseId: purchaseId || null,
+    status: "active",
+    progressPercent: 0,
   });
   await db
     .collection(LMS_COLLECTIONS.COURSES)
@@ -128,32 +134,54 @@ export async function setLessonCompleteServer(input: {
   completed: boolean;
 }): Promise<void> {
   const db = requireAdminDb();
+  const [enrollment, lesson] = await Promise.all([
+    getEnrollmentById(input.enrollmentId),
+    db.collection(LMS_COLLECTIONS.LESSONS).doc(input.lessonId).get(),
+  ]);
+  if (!enrollment || !hasTrainingAccess(enrollment) || enrollment.studentId !== input.learnerId ||
+      enrollment.courseId !== input.courseId || !lesson.exists || lesson.get("courseId") !== input.courseId) {
+    throw new GPTLessonAuthError("Active enrollment in this lesson's course required", 403);
+  }
   const snap = await db
     .collection(LMS_COLLECTIONS.LESSON_PROGRESS)
     .where("studentId", "==", input.learnerId)
     .where("lessonId", "==", input.lessonId)
+    .where("enrollmentId", "==", input.enrollmentId)
     .limit(1)
     .get();
 
+  const now = Timestamp.now();
+  const moduleId = (lesson.get("moduleId") as string | undefined) ?? null;
+  const status = input.completed ? "completed" : "in-progress";
+
   if (snap.empty) {
-    const ref = db.collection(LMS_COLLECTIONS.LESSON_PROGRESS).doc();
+    const progressId = Buffer.from(JSON.stringify([input.enrollmentId, input.lessonId])).toString("base64url");
+    const ref = db.collection(LMS_COLLECTIONS.LESSON_PROGRESS).doc(progressId);
     await ref.set({
       id: ref.id,
       studentId: input.learnerId,
+      firebaseUid: enrollment.firebaseUid ?? null,
       lessonId: input.lessonId,
       courseId: input.courseId,
       enrollmentId: input.enrollmentId,
-      startedAt: Timestamp.now(),
-      completedAt: input.completed ? Timestamp.now() : null,
-      progressSeconds: 0,
+      moduleId,
+      status,
       isCompleted: input.completed,
+      startedAt: now,
+      completedAt: input.completed ? now : null,
+      progressSeconds: 0,
+      timeSpentSeconds: 0,
       notes: null,
+      updatedAt: now,
     });
     return;
   }
   await snap.docs[0].ref.update({
     isCompleted: input.completed,
-    completedAt: input.completed ? Timestamp.now() : null,
+    status,
+    moduleId,
+    completedAt: input.completed ? now : null,
+    updatedAt: now,
   });
 }
 
@@ -182,13 +210,10 @@ export async function recalcEnrollmentProgress(input: {
     .get();
 
   // Completed progress docs that no longer map to a live lesson don't count.
-  const liveLessonIds = new Set(lessonsSnap.docs.map((d) => d.id));
-  const completedLive = completedSnap.docs.filter((d) =>
-    liveLessonIds.has(d.data().lessonId as string)
-  ).length;
-
-  const progressPercentage =
-    totalLessons === 0 ? 0 : Math.round((completedLive / totalLessons) * 100);
+  const progressPercentage = completionPercentage(
+    lessonsSnap.docs.map((doc) => doc.id),
+    completedSnap.docs.map((doc) => doc.data().lessonId as string)
+  );
   const completed = totalLessons > 0 && progressPercentage >= 100;
 
   const enrollmentRef = db.collection(LMS_COLLECTIONS.ENROLLMENTS).doc(input.enrollmentId);
@@ -201,6 +226,9 @@ export async function recalcEnrollmentProgress(input: {
   if (completed) {
     updates.completedAt = Timestamp.now();
     updates.status = "completed";
+  } else {
+    updates.completedAt = null;
+    updates.status = "active";
   }
   await enrollmentRef.update(updates);
 

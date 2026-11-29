@@ -104,9 +104,16 @@ export function GPTLessonPlayer({ lessonId, courseId, onCompleted }: GPTLessonPl
   useEffect(() => {
     if (state?.status === "completed" && !completedRef.current) {
       completedRef.current = true;
+      if (state.courseCompletion?.courseCompleted) {
+        toast.success(
+          state.courseCompletion.certificateId
+            ? "Course complete — your certificate has been issued."
+            : "Course complete!"
+        );
+      }
       onCompleted?.();
     }
-  }, [onCompleted, state?.status]);
+  }, [onCompleted, state?.status, state?.courseCompletion]);
 
   const runAction = useCallback(async (request: GPTLessonRequest) => {
     setSubmitting(true);

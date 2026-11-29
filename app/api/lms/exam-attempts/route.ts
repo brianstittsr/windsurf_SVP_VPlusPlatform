@@ -4,8 +4,8 @@ import type { Timestamp as ClientTimestamp } from "firebase/firestore";
 import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { lmsApiError, requireLmsActor } from "@/lib/lms-api-auth";
-import { reconcileEnrollmentCompletion } from "@/lib/lms-completion";
-import { COLLECTIONS, type CourseDoc, type EnrollmentDoc, type ExamAttemptDoc, type LessonProgressDoc, type QuestionBankDoc } from "@/lib/schema";
+import { computeCourseCompletionMap, reconcileEnrollmentCompletion } from "@/lib/lms-completion";
+import { COLLECTIONS, type CourseDoc, type EnrollmentDoc, type ExamAttemptDoc, type QuestionBankDoc } from "@/lib/schema";
 
 const requestSchema = z.object({
   enrollmentId: z.string().min(1).max(160),
@@ -34,28 +34,18 @@ export async function POST(req: NextRequest) {
       adminDb.collection(COLLECTIONS.QUESTION_BANKS).doc(input.quizId).get(),
     ]);
     if (!courseSnap.exists || !bankSnap.exists) return NextResponse.json({ error: "Course assessment not found" }, { status: 404 });
-    const course = courseSnap.data() as CourseDoc;
+    const course = { ...courseSnap.data(), id: courseSnap.id } as CourseDoc;
     const bank = bankSnap.data() as QuestionBankDoc;
     if (bank.courseId !== course.id) return NextResponse.json({ error: "Assessment does not belong to this course" }, { status: 403 });
 
     // Course-level assessments (final exams) are gated until every lesson
     // module in the course is complete. Lesson-attached quizzes are not gated.
     if (!bank.moduleId) {
-      const [modulesSnap, progressSnap] = await Promise.all([
-        adminDb.collection(COLLECTIONS.COURSE_MODULES).where("courseId", "==", course.id).get(),
-        adminDb.collection(COLLECTIONS.LESSON_PROGRESS).where("enrollmentId", "==", enrollment.id).get(),
-      ]);
-      const moduleIds = modulesSnap.docs.map((doc) => doc.id);
-      const completedModuleIds = new Set(
-        progressSnap.docs
-          .map((doc) => doc.data() as LessonProgressDoc)
-          .filter((progress) => progress.status === "completed")
-          .map((progress) => progress.moduleId)
-      );
-      const incomplete = moduleIds.filter((moduleId) => !completedModuleIds.has(moduleId));
-      if (moduleIds.length > 0 && incomplete.length > 0) {
+      const map = await computeCourseCompletionMap(course.id, enrollment.id);
+      const incomplete = map.moduleIds.filter((moduleId) => !map.completedModuleIds.has(moduleId));
+      if (map.moduleIds.length > 0 && incomplete.length > 0) {
         return NextResponse.json(
-          { error: `Complete all ${moduleIds.length} lessons before taking the final exam (${incomplete.length} remaining)` },
+          { error: `Complete all ${map.moduleIds.length} lessons before taking the final exam (${incomplete.length} remaining)` },
           { status: 409 }
         );
       }

@@ -699,8 +699,9 @@ async function submitAssessment(input: {
     lastActivityAt: Timestamp.now(),
   });
 
+  let courseCompletion: GPTLessonClientState["courseCompletion"];
   if (sessionStatus === "completed") {
-    await markLessonCompleteAdmin({
+    courseCompletion = await markLessonCompleteAdmin({
       learnerId: input.session.learnerId,
       lessonId: input.session.lessonId,
       courseId: input.session.courseId,
@@ -711,7 +712,7 @@ async function submitAssessment(input: {
   const freshSession = await getSessionOrThrow(input.session.id);
   const freshAssessment = await getAssessmentOrThrow(assessment.id);
   const consent = await getConsentStatus(input.session.learnerId, requiresConsent(config));
-  return buildClientState({
+  const state = await buildClientState({
     session: freshSession,
     configMaxHints: config.maxHints,
     requiresGuardianConsent: requiresConsent(config),
@@ -719,6 +720,7 @@ async function submitAssessment(input: {
     assessment: freshAssessment,
     providerDegraded: score.providerDegraded,
   });
+  return courseCompletion ? { ...state, courseCompletion } : state;
 }
 
 async function retryAssessment(input: {

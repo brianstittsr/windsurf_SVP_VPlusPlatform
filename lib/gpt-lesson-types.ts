@@ -243,6 +243,12 @@ export interface GPTLessonClientState {
   consentStatus: "not_required" | "pending" | "approved" | "declined" | "revoked";
   assessment: GPTLessonClientAssessment | null;
   providerDegraded: boolean;
+  /** Present only on the response that completes the lesson. */
+  courseCompletion?: {
+    progressPercentage: number;
+    courseCompleted: boolean;
+    certificateId: string | null;
+  };
 }
 
 export type GPTLessonRequest =

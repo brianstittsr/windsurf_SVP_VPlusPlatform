@@ -36,6 +36,11 @@ interface InterviewClientState {
   maxTurns: number;
   consentStatus: string;
   profile: LearnerProfileData | null;
+  courseCompletion?: {
+    progressPercentage: number;
+    courseCompleted: boolean;
+    certificateId: string | null;
+  };
 }
 
 interface ApiResponse {
@@ -97,9 +102,16 @@ export function StudentInterviewPlayer({
   useEffect(() => {
     if (state?.status === "completed" && !completedRef.current) {
       completedRef.current = true;
+      if (state.courseCompletion?.courseCompleted) {
+        toast.success(
+          state.courseCompletion.certificateId
+            ? "Course complete — your certificate has been issued."
+            : "Course complete!"
+        );
+      }
       onCompleted?.();
     }
-  }, [onCompleted, state?.status]);
+  }, [onCompleted, state?.status, state?.courseCompletion]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });

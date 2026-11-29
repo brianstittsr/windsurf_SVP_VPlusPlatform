@@ -30,6 +30,7 @@ import {
   markLessonCompleteAdmin,
   requireAdminDb,
   requireAuthenticatedActor,
+  type CourseCompletionInfo,
 } from "@/lib/gpt-lesson-server";
 import { screenLearnerText } from "@/lib/gpt-lesson-safety";
 import {
@@ -120,6 +121,12 @@ interface ClientState {
   maxTurns: number;
   consentStatus: ConsentState["status"];
   profile: LearnerProfileData | null;
+  /** Present only on the response that completes the lesson. */
+  courseCompletion?: {
+    progressPercentage: number;
+    courseCompleted: boolean;
+    certificateId: string | null;
+  };
 }
 
 function jsonError(message: string, status: number): NextResponse {
@@ -152,7 +159,7 @@ async function finalizeInterview(input: {
   lessonId: string;
   courseId: string;
   enrollmentId: string;
-}): Promise<LearnerProfileData> {
+}): Promise<{ profile: LearnerProfileData; completion: CourseCompletionInfo }> {
   const db = requireAdminDb();
   const turns = await getInterviewTurns(input.sessionId);
   const transcript = turns.map((t) => ({ role: t.role, content: t.content }));
@@ -189,14 +196,14 @@ async function finalizeInterview(input: {
     providerDegraded: extracted.providerDegraded,
   });
 
-  await markLessonCompleteAdmin({
+  const completion = await markLessonCompleteAdmin({
     learnerId: input.learnerId,
     lessonId: input.lessonId,
     courseId: input.courseId,
     enrollmentId: input.enrollmentId,
   });
 
-  return profile;
+  return { profile, completion };
 }
 
 const interviewLimiter = createRateLimiter({ windowMs: 60_000, max: 30 });
@@ -226,6 +233,7 @@ export async function POST(request: NextRequest) {
       if (lesson.contentType !== "studentInterview" || !lesson.interviewConfig) {
         return jsonError("This lesson is not an AI student interview", 400);
       }
+      if (lesson.courseId !== courseId) return jsonError("Lesson does not belong to this course", 400);
       const config = lesson.interviewConfig;
       let enrollment = await getEnrollmentForLearner(learnerId, courseId);
       if (!enrollment && isStaffRole(actor.teamMember.role)) {
@@ -422,7 +430,7 @@ export async function POST(request: NextRequest) {
     if (conclude) {
       const closing = turn.data?.concluded || (hitMax ? FALLBACK_CLOSING : turn.data?.interviewerMessage) || FALLBACK_CLOSING;
       await appendInterviewTurn({ sessionId, role: "interviewer", content: closing });
-      const profile = await finalizeInterview({
+      const { profile, completion } = await finalizeInterview({
         sessionId,
         learnerId,
         lessonId: session.lessonId,
@@ -430,13 +438,16 @@ export async function POST(request: NextRequest) {
         enrollmentId: session.enrollmentId,
       });
       return NextResponse.json({
-        data: await toClientState({
-          sessionId,
-          status: "completed",
-          maxTurns: config.maxTurns,
-          consentStatus: "approved",
-          profile,
-        }),
+        data: {
+          ...(await toClientState({
+            sessionId,
+            status: "completed",
+            maxTurns: config.maxTurns,
+            consentStatus: "approved",
+            profile,
+          })),
+          courseCompletion: completion,
+        },
       });
     }
 
