@@ -5,6 +5,7 @@ import { z } from "zod";
 import { adminDb } from "@/lib/firebase-admin";
 import { lmsApiError, requireLmsActor } from "@/lib/lms-api-auth";
 import { tryIssueCertificate } from "@/lib/lms-certificates";
+import { serializeFirestoreData } from "@/lib/firestore-serde";
 import { COLLECTIONS, type CourseDoc, type EnrollmentDoc, type OrderDoc, type TeamMemberDoc } from "@/lib/schema";
 
 const createSchema = z.object({
@@ -22,6 +23,44 @@ function requireStaff(actor: { role: string }) {
     return NextResponse.json({ error: "Staff access required" }, { status: 403 });
   }
   return null;
+}
+
+/**
+ * GET /api/lms/enrollments?courseId=&studentId= — enrollments the caller may
+ * see. Learners always get their own (matched on the teamMembers id); staff
+ * may pass studentId (teamMembers doc id) to inspect another learner.
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const actor = await requireLmsActor(req);
+    if (!adminDb) return NextResponse.json({ error: "Enrollment service unavailable" }, { status: 503 });
+    const url = new URL(req.url);
+    const courseId = url.searchParams.get("courseId");
+    const studentIdParam = url.searchParams.get("studentId");
+    const isStaff = actor.role === "admin" || actor.role === "instructor";
+    const targetStudentId = isStaff && studentIdParam ? studentIdParam : actor.studentId;
+
+    let q = adminDb
+      .collection(COLLECTIONS.ENROLLMENTS)
+      .where("studentId", "==", targetStudentId);
+    if (courseId) q = q.where("courseId", "==", courseId);
+
+    const snap = await q.get();
+    const toMs = (t: unknown): number =>
+      t && typeof t === "object" && "_seconds" in t
+        ? (t as { _seconds: number })._seconds
+        : 0;
+    const data = snap.docs
+      .map((d) => serializeFirestoreData({ id: d.id, ...d.data() }))
+      .sort(
+        (a, b) =>
+          toMs((b as Record<string, unknown>).enrolledAt) -
+          toMs((a as Record<string, unknown>).enrolledAt)
+      );
+    return NextResponse.json({ data });
+  } catch (error) {
+    return lmsApiError(error);
+  }
 }
 
 /**

@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { GPTLessonAuthError, isStaffRole } from "@/lib/gpt-lesson-server";
+import { GPTLessonAuthError, isStaffRole, requireAdminDb } from "@/lib/gpt-lesson-server";
+import { LMS_COLLECTIONS } from "@/lib/firebase-lms";
+import { hasTrainingAccess } from "@/lib/lms-integrity";
 import {
   getEnrollmentById,
   recalcEnrollmentProgress,
   requireLearner,
   setLessonCompleteServer,
 } from "@/lib/lms-server";
+import { serializeFirestoreData } from "@/lib/firestore-serde";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +26,36 @@ function handleError(error: unknown): NextResponse {
   }
   console.error("[lms/progress] error:", error);
   return NextResponse.json({ error: "Progress update failed" }, { status: 500 });
+}
+
+/**
+ * GET /api/lms/progress?courseId=&lessonId=&studentId= — returns the caller's
+ * lesson-progress docs from the `lessonProgress` collection. Staff may pass a
+ * studentId (teamMembers doc id) to view another learner's progress.
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const learner = await requireLearner(request);
+    const url = new URL(request.url);
+    const courseId = url.searchParams.get("courseId");
+    const lessonId = url.searchParams.get("lessonId");
+    const studentIdParam = url.searchParams.get("studentId");
+    const target = learner.isStaff && studentIdParam ? studentIdParam : learner.learnerId;
+
+    const db = requireAdminDb();
+    let q = db
+      .collection(LMS_COLLECTIONS.LESSON_PROGRESS)
+      .where("studentId", "==", target);
+    if (courseId) q = q.where("courseId", "==", courseId);
+    if (lessonId) q = q.where("lessonId", "==", lessonId);
+
+    const snap = await q.get();
+    return NextResponse.json({
+      data: snap.docs.map((d) => serializeFirestoreData({ id: d.id, ...d.data() })),
+    });
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 /**
@@ -45,6 +78,17 @@ export async function POST(request: NextRequest) {
     const owns = enrollment.studentId === learner.learnerId;
     if (!owns && !isStaffRole(learner.actor.teamMember.role)) {
       return NextResponse.json({ error: "Not your enrollment" }, { status: 403 });
+    }
+
+    if (!hasTrainingAccess(enrollment)) {
+      return NextResponse.json({ error: "Active enrollment required" }, { status: 403 });
+    }
+    const lesson = await requireAdminDb().collection(LMS_COLLECTIONS.LESSONS).doc(lessonId).get();
+    if (!lesson.exists || lesson.get("courseId") !== courseId) {
+      return NextResponse.json({ error: "Lesson not found in this course" }, { status: 404 });
+    }
+    if (completed && ["quiz", "gptLesson", "studentInterview", "scorm"].includes(lesson.get("contentType"))) {
+      return NextResponse.json({ error: "Complete this lesson through its required assessment or runtime" }, { status: 403 });
     }
 
     await setLessonCompleteServer({

@@ -24,7 +24,8 @@ import {
   onSnapshot,
   DocumentReference,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { auth, db } from "./firebase";
+import { reviveFirestoreData } from "./firestore-serde";
 import type {
   Course,
   CourseModule,
@@ -853,39 +854,35 @@ export async function enrollInCourse(
   return enrollmentDoc;
 }
 
+async function lmsAuthedJson<T>(path: string): Promise<T> {
+  const token = await auth?.currentUser?.getIdToken();
+  const res = await fetch(path, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  const json = (await res.json().catch(() => ({}))) as { data?: T; error?: string };
+  if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+  return json.data as T;
+}
+
+// Enrollment reads go through the authenticated API: Firestore rules can only
+// prove ownership on the `firebaseUid` field for list queries, but these docs
+// are keyed on `studentId` (the teamMembers id), so direct client queries are
+// denied. The server resolves identity itself — `userId` is honored only for
+// staff inspecting another learner.
 export async function getEnrollment(
   userId: string,
   courseId: string
 ): Promise<EnrollmentDoc | null> {
-  if (!db) throw new Error("Firebase not initialized");
-
-  const enrollmentsRef = collection(db, LMS_COLLECTIONS.ENROLLMENTS);
-  const q = query(
-    enrollmentsRef,
-    where("studentId", "==", userId),
-    where("courseId", "==", courseId),
-    limit(1)
-  );
-  const snapshot = await getDocs(q);
-
-  if (snapshot.empty) return null;
-  return { ...snapshot.docs[0].data(), id: snapshot.docs[0].id } as EnrollmentDoc;
+  const params = new URLSearchParams({ courseId });
+  if (userId) params.set("studentId", userId);
+  const rows = await lmsAuthedJson<EnrollmentDoc[]>(`/api/lms/enrollments?${params}`);
+  return rows[0] ? reviveFirestoreData(rows[0]) : null;
 }
 
 export async function getUserEnrollments(userId: string): Promise<EnrollmentDoc[]> {
-  if (!db) throw new Error("Firebase not initialized");
-
-  const enrollmentsRef = collection(db, LMS_COLLECTIONS.ENROLLMENTS);
-  const q = query(
-    enrollmentsRef,
-    where("studentId", "==", userId),
-    orderBy("enrolledAt", "desc")
-  );
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map(
-    (doc) => ({ id: doc.id, ...doc.data() }) as EnrollmentDoc
-  );
+  const params = userId ? `?studentId=${encodeURIComponent(userId)}` : "";
+  const rows = await lmsAuthedJson<EnrollmentDoc[]>(`/api/lms/enrollments${params}`);
+  return rows.map(reviveFirestoreData);
 }
 
 export async function updateLessonProgress(data: {

@@ -4,25 +4,10 @@
  * Provides student-facing operations for course progress, quiz attempts, and certificates.
  */
 
-import {
-  collection,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  limit,
-  Timestamp,
-} from "firebase/firestore";
+import { Timestamp } from "firebase/firestore";
 import { auth, db } from "./firebase";
+import { reviveFirestoreData } from "./firestore-serde";
 import type { LessonDoc } from "./firebase-lms";
-
-const LMS_COLLECTIONS = {
-  LESSONS: "lms_lessons",
-  LESSON_PROGRESS: "lms_lesson_progress",
-  QUIZ_ATTEMPTS: "lms_quiz_attempts",
-  ENROLLMENTS: "lms_enrollments",
-  CERTIFICATES: "lms_certificates",
-};
 
 // ============================================================================
 // TYPES
@@ -123,40 +108,28 @@ export async function getLessons(moduleId: string): Promise<LessonDoc[]> {
 // LESSON PROGRESS
 // ============================================================================
 
+// Progress reads go through the authenticated API: `lessonProgress` is
+// staff-or-owner readable and the studentId (teamMembers id) cannot be proven
+// in list queries, so direct client reads are denied. The server resolves the
+// caller; `userId` is honored only for staff.
 export async function getLessonProgress(
   userId: string,
   lessonId: string
 ): Promise<LessonProgressDoc | null> {
-  if (!db) throw new Error("Firebase not initialized");
-
-  const progressRef = collection(db, LMS_COLLECTIONS.LESSON_PROGRESS);
-  const q = query(
-    progressRef,
-    where("studentId", "==", userId),
-    where("lessonId", "==", lessonId),
-    limit(1)
-  );
-  const snapshot = await getDocs(q);
-
-  if (snapshot.empty) return null;
-  return { ...snapshot.docs[0].data(), id: snapshot.docs[0].id } as LessonProgressDoc;
+  const params = new URLSearchParams({ lessonId });
+  if (userId) params.set("studentId", userId);
+  const rows = await authedJson<LessonProgressDoc[]>(`/api/lms/progress?${params}`);
+  return rows[0] ? reviveFirestoreData(rows[0]) : null;
 }
 
 export async function getCourseProgress(
   userId: string,
   courseId: string
 ): Promise<LessonProgressDoc[]> {
-  if (!db) throw new Error("Firebase not initialized");
-
-  const progressRef = collection(db, LMS_COLLECTIONS.LESSON_PROGRESS);
-  const q = query(
-    progressRef,
-    where("studentId", "==", userId),
-    where("courseId", "==", courseId)
-  );
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as LessonProgressDoc);
+  const params = new URLSearchParams({ courseId });
+  if (userId) params.set("studentId", userId);
+  const rows = await authedJson<LessonProgressDoc[]>(`/api/lms/progress?${params}`);
+  return rows.map(reviveFirestoreData);
 }
 
 /**
@@ -253,16 +226,8 @@ export async function getQuizAttempts(
 ): Promise<QuizAttemptDoc[]> {
   if (!db) throw new Error("Firebase not initialized");
 
-  const attemptsRef = collection(db, LMS_COLLECTIONS.QUIZ_ATTEMPTS);
-  const q = query(
-    attemptsRef,
-    where("studentId", "==", userId),
-    where("lessonId", "==", lessonId),
-    orderBy("completedAt", "desc")
-  );
-  const snapshot = await getDocs(q);
-
-  return snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as QuizAttemptDoc);
+  if (!userId) throw new Error("Learner identity required");
+  return authedJson<QuizAttemptDoc[]>(`/api/lms/quiz?lessonId=${encodeURIComponent(lessonId)}&attempts=true`);
 }
 
 export async function getBestQuizAttempt(
