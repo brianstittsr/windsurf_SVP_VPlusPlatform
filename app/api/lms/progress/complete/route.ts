@@ -27,6 +27,9 @@ export async function POST(req: NextRequest) {
     const moduleRef = adminDb.collection(COLLECTIONS.COURSE_MODULES).doc(moduleId);
     const moduleSnap = await moduleRef.get();
     if (!moduleSnap.exists || moduleSnap.get("courseId") !== enrollment.courseId) throw new LmsApiError(404, "Course lesson not found");
+    const nativeLessons = await adminDb.collection(COLLECTIONS.COURSE_LESSONS)
+      .where("courseId", "==", enrollment.courseId).limit(1).get();
+    if (!nativeLessons.empty) throw new LmsApiError(409, "Complete individual lessons through the course player");
     const now = Timestamp.now();
     await adminDb.collection(COLLECTIONS.LESSON_PROGRESS).doc(`${enrollment.id}_${moduleId}`).set({
       enrollmentId: enrollment.id,

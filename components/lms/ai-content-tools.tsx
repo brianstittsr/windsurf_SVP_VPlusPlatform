@@ -168,7 +168,9 @@ export function AISyllabusGenerator({
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="difficulty">Difficulty Level</Label>
-                  <Select value={difficultyLevel} onValueChange={(v) => setDifficultyLevel(v as any)}>
+                  <Select value={difficultyLevel} onValueChange={(value) => {
+                    if (value === "beginner" || value === "intermediate" || value === "advanced") setDifficultyLevel(value);
+                  }}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -769,7 +771,9 @@ export function AIExamGenerator({
             <div className="grid gap-4 md:grid-cols-3">
               <div className="space-y-2">
                 <Label>Exam Type</Label>
-                <Select value={examType} onValueChange={(v) => setExamType(v as any)}>
+                <Select value={examType} onValueChange={(value) => {
+                  if (value === "midterm" || value === "final" || value === "certification") setExamType(value);
+                }}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>

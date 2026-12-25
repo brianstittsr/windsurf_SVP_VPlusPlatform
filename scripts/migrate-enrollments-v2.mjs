@@ -14,12 +14,14 @@
 import { getDb } from "./lib/admin-init.mjs";
 import { Timestamp } from "firebase-admin/firestore";
 
+const apply = process.argv.includes("--apply");
 const db = getDb();
 const snap = await db.collection("enrollments").get();
 console.log(`scanning ${snap.size} enrollments`);
 
 let updated = 0;
-const batch = db.batch();
+let batch = db.batch();
+let batchSize = 0;
 for (const docSnap of snap.docs) {
   const d = docSnap.data();
   const updates = {};
@@ -33,7 +35,8 @@ for (const docSnap of snap.docs) {
   }
 
   // completedAt <-> status mirror
-  const completed = Boolean(d.completedAt) || d.status === "completed";
+  const inactive = d.status && !["active", "completed"].includes(d.status);
+  const completed = !inactive && (Boolean(d.completedAt) || d.status === "completed");
   if (completed && !d.completedAt) updates.completedAt = Timestamp.now();
   if (completed && d.status !== "completed") updates.status = "completed";
   if (!completed && !d.status) updates.status = "active";
@@ -45,12 +48,20 @@ for (const docSnap of snap.docs) {
   if (d.lastAccessedAt === undefined) updates.lastAccessedAt = null;
 
   if (Object.keys(updates).length > 0) {
-    batch.update(docSnap.ref, updates);
+    if (apply) {
+      batch.update(docSnap.ref, updates);
+      batchSize++;
+      if (batchSize === 400) {
+        await batch.commit();
+        batch = db.batch();
+        batchSize = 0;
+      }
+    }
     updated++;
     console.log(`  ${docSnap.id}: +${Object.keys(updates).join(", ")}`);
   }
 }
 
-await batch.commit();
-console.log(`done: ${updated} updated, ${snap.size - updated} already consistent`);
+if (apply && batchSize > 0) await batch.commit();
+console.log(`${apply ? "applied" : "dry run"}: ${updated} updates, ${snap.size - updated} already consistent`);
 process.exit(0);

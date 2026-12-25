@@ -77,10 +77,13 @@ export function QuizPlayer({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonId]);
 
-  const loadQuiz = async () => {
+  const loadQuiz = async (attemptSeed: string = seed): Promise<void> => {
     setLoading(true);
+    setShowResults(false);
+    setResult(null);
+    setCurrentQuestionIndex(0);
     try {
-      const data = await getQuizForLesson(lessonId, { courseId, seed });
+      const data = await getQuizForLesson(lessonId, { courseId, seed: attemptSeed });
       setQuiz(data);
       setAnswers(new Array(data.questions.length).fill(null));
 
@@ -171,11 +174,12 @@ export function QuizPlayer({
 
   const handleRetry = () => {
     // New seed → fresh randomized order and refreshed attempt counters
-    setSeed(crypto.randomUUID());
+    const nextSeed = crypto.randomUUID();
+    setSeed(nextSeed);
     setShowResults(false);
     setResult(null);
     setCurrentQuestionIndex(0);
-    void loadQuiz();
+    void loadQuiz(nextSeed);
   };
 
   if (loading) {

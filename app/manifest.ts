@@ -26,7 +26,7 @@ export default function manifest(): MetadataRoute.Manifest {
       },
       {
         src: "/images/efvs-mark-light.png",
-        sizes: "any",
+        sizes: "128x128",
         type: "image/png",
       },
     ],

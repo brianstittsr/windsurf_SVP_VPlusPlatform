@@ -15,12 +15,20 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getDb } from "./lib/admin-init.mjs";
+import { createHash } from "node:crypto";
+import { Timestamp } from "firebase-admin/firestore";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_FILE = resolve(ROOT, "scorm-content/scorm/SGQLcvEypDxpmTXyvWlv/course_data.js");
 const COURSE_CODE = "AC1N";
 const QUIZ_PER_MODULE = 10;
 const FINAL_EXAM_COUNT = 60;
+const PRODUCTION_DIRECTION = "**Production direction:** Keep the presenter on screen for the introduction and decision summary. Use technical visuals for the substantive explanation. Avoid decorative AI imagery where an FAA chart, schematic, or original EFVS diagram is more credible.";
+let normalizedSourceLines = 0;
+
+function cleanLessonText(text) {
+  return text.split("\n").filter((line) => line.trim() !== PRODUCTION_DIRECTION).join("\n");
+}
 
 function slugify(s) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 80);
@@ -34,7 +42,10 @@ function loadCourseData() {
   const walk = (o) => {
     if (Array.isArray(o)) return o.forEach(walk);
     if (o && typeof o === "object") {
-      if (o.markdown && o.id && /^M\d\d$/.test(o.id) && !mods.find((x) => x.id === o.id)) mods.push(o);
+      if (o.markdown && o.id && /^M\d\d$/.test(o.id) && !mods.find((x) => x.id === o.id)) {
+        normalizedSourceLines += o.markdown.split("\n").filter((line) => line.trim() === PRODUCTION_DIRECTION).length;
+        mods.push({ ...o, markdown: cleanLessonText(o.markdown) });
+      }
       Object.values(o).forEach(walk);
     }
   };
@@ -80,6 +91,76 @@ async function wipeCollection(db, name) {
 
 const { modules, questions } = loadCourseData();
 console.log(`parsed ${modules.length} modules, ${questions.length} questions`);
+
+if (process.argv.length === 3 && ["--audit-content", "--clean-content"].includes(process.argv[2])) {
+  const apply = process.argv[2] === "--clean-content";
+  const pattern = /\bstoryboards?\b|\bpresenter\b|\bcues?\b|\bSCO\s+navigation\b|\b(?:narrator|voice[ -]?over)\b|\b(?:click|press|select|tap)\s+(?:the\s+)?["“']?(?:next|previous|continue)["”']?\s*(?:button|to\s+(?:continue|proceed))?/i;
+  let candidates = 0;
+  let retainedAviationCues = 0;
+  let patchedLessons = 0;
+  const scan = (location, text) => {
+    if (typeof text !== "string") return;
+    for (const [index, line] of text.split(/\r?\n/).entries()) {
+      if (!pattern.test(line)) continue;
+      if (line === "The updated FAA knowledge-test presentation places the chart excerpt directly beside the question. Your task is to extract only the information needed from the displayed image: airspace class and limits, airport communications, obstacle elevations, terrain/elevation cues, and other chart symbols.") {
+        retainedAviationCues++;
+        continue;
+      }
+      candidates++;
+      console.log(JSON.stringify({ location, line: index + 1, text: line.slice(0, 500) }));
+    }
+  };
+  for (const sourceModule of modules) {
+    scan(`source:${sourceModule.id}:title`, sourceModule.title);
+    scan(`source:${sourceModule.id}:markdown`, sourceModule.markdown);
+  }
+  for (const [index, question] of questions.entries()) {
+    scan(`source:question:${index}`, [question.question, ...(question.choices || []), question.explanation].filter(Boolean).join("\n"));
+  }
+  const auditDb = getDb();
+  if (auditDb.projectId !== "dvn-efvs-eagle-flight") throw new Error("Content audit requires the approved EFVS project");
+  const courses = await auditDb.collection("courses").where("code", "==", COURSE_CODE).get();
+  if (courses.empty) throw new Error("AC1N course not found; live coverage is incomplete");
+  let liveLessons = 0;
+  for (const course of courses.docs) {
+    const lessons = await auditDb.collection("courseLessons").where("courseId", "==", course.id).get();
+    liveLessons += lessons.size;
+    for (const lesson of lessons.docs) {
+      let data = lesson.data();
+      if (apply && data.contentType === "text" && typeof data.textContent === "string" && cleanLessonText(data.textContent) !== data.textContent) {
+        const auditRef = auditDb.collection("auditLogs").doc();
+        const patched = await auditDb.runTransaction(async (transaction) => {
+          const fresh = await transaction.get(lesson.ref);
+          const original = fresh.get("textContent");
+          if (fresh.get("courseId") !== course.id || fresh.get("contentType") !== "text" || typeof original !== "string") return false;
+          const cleaned = cleanLessonText(original);
+          if (cleaned === original) return false;
+          const removedLines = original.split("\n").flatMap((text, index) => text.trim() === PRODUCTION_DIRECTION ? [{ index, text }] : []);
+          const now = Timestamp.now();
+          transaction.update(lesson.ref, { textContent: cleaned, updatedAt: now });
+          transaction.create(auditRef, {
+            actorId: "phase4-content-cleanup", action: "course.lesson.content_cleanup",
+            entityType: "courseLesson", entityId: lesson.id, createdAt: now,
+            metadata: {
+              courseId: course.id, field: "textContent", removedLines,
+              beforeSha256: createHash("sha256").update(original).digest("hex"),
+              afterSha256: createHash("sha256").update(cleaned).digest("hex"),
+            },
+          });
+          return true;
+        });
+        if (patched) patchedLessons++;
+        data = (await lesson.ref.get()).data() || {};
+      }
+      for (const field of ["title", "description", "textContent", "contentHtml"]) scan(`live:${lesson.id}:${field}`, data[field]);
+    }
+  }
+  if (liveLessons === 0) throw new Error("No live lessons found; content audit coverage is incomplete");
+  console.log(JSON.stringify({ mode: apply ? "scoped-content-cleanup" : "read-only-content-audit", sourceModules: modules.length, sourceQuestions: questions.length, normalizedSourceLines, liveCourses: courses.size, liveLessons, patchedLessons, candidates, retainedAviationCues, note: "Only exact production-direction lines are eligible for cleanup. Learner data is never changed; audit records preserve removed lines/positions and hashes." }));
+  await auditDb.terminate();
+  process.exit(candidates ? 2 : 0);
+}
+if (process.argv.length > 2) throw new Error("Use --audit-content (read-only) or --clean-content (scoped patch); no seed writes performed");
 
 const db = getDb();
 const courseSnap = await db.collection("courses").where("code", "==", COURSE_CODE).limit(1).get();

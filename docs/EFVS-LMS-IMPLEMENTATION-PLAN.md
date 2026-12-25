@@ -53,9 +53,18 @@
 | 4.1 | Deploy to academy.efvertical.com; DNS; Academy↔GoDaddy links | A1 |
 | 4.2 | Daily Firestore scheduled export + documented restore test + retention doc | D6 |
 | 4.3 | Security/ops pack: TLS confirmation, GCP/Firebase SOC 2 evidence, backup/restore doc, support contacts, escalation, SLA terms | D6, D7 |
-| 4.4 | Load test (k6) vs 500-concurrent target; record p95 page/API times | D5 |
+| 4.4 | Dependency-free Node fetch load runner vs agreed 500-concurrent HTTP profile; record per-endpoint p95 and separate browser measurements | D5 |
 | 4.5 | Clean SCORM presenter/storyboard cues from AC1N M02–M11 text lessons | E6 |
 | 4.6 | UAT vs proposal acceptance table: student/instructor/admin accounts, SCORM 1.2+2004 packages, payment + promo/veteran flows, cert + report exports, mobile check | all |
+
+### Phase 4 delivery status — 2026-12-09
+
+- Operations runbook: `docs/EFVS-LMS-OPERATIONS.md` covers provider/backup distinctions, coverage/retention/IAM, isolated restore and evidence, proposed recovery/support targets, uptime/failover verification, safeguards, scoped export limits and offboarding. Values requiring agreement remain explicitly unapproved.
+- UAT: `docs/EFVS-LMS-UAT.md` maps every acceptance category and Delivery Package item into role-specific steps, expected results, evidence, defects/retests, exceptions and separate written acceptance/production authorization. No UAT execution is claimed.
+- Load runner: `scripts/load-test.mjs` measures full HTTP bodies with per-endpoint percentiles, timeouts, redirect/error detection, configurable workers and bounded requests. Public/read-only partial coverage is default; remote runs and disposable progress POSTs require opt-in. Strict full-profile mode validates required fixtures/concurrency; it does not prove browser performance or distinct concurrent users. Tests use local mock servers only.
+- Content sweep: the previous clean-content claim was incorrect. On 2026-12-09, reviewed 12 source modules/150 questions and all 120 live AC1N lessons. Removed the exact repeated production-direction paragraph from 70 live text lessons using scoped transactions; 70 audit records preserve removed line positions and before/after hashes. Seed normalization now excludes those 70 source paragraphs without altering the archived SCORM package. No lesson IDs, enrollments, progress or certificates were changed. Legitimate chart terrain/elevation cues were retained.
+- Repeat the **read-only** content check with `node scripts/seed-ac1-v2.mjs --audit-content`. It is project-guarded and exits 2 on candidates needing review. `--clean-content` is the separately authorized scoped patch mode, not a reseed. **Do not run the script without a flag to sweep content**: its original default mode wipes/rebuilds collections and requires separate destructive-action approval.
+- Outstanding operational actions remain: DNS/hosting, daily backup enablement and real restoration/failover evidence, approved support/service terms and provider substitution, production email configuration, staging load/browser runs, joint final-package UAT, handover and EFVS written acceptance plus separate production authorization. Documentation completion is not a launch sign-off and does not supersede unresolved security/code audit findings.
 
 ## Phase 5 — Roadmap readiness (Phase 2/3 architecture, no build yet)
 

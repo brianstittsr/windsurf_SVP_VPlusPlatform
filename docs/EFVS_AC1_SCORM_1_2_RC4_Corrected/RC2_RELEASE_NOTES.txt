@@ -1,0 +1,16 @@
+EFVS AC1 RC2 - OFFICIAL FAA SOURCE BUILD
+Build date: 2026-10-06
+
+Changes from RC2-QA1:
+- Completed M00-M11 ACS/source crosswalk against FAA-S-ACS-10B.
+- Added module reinforcement for previously thin ACS elements.
+- Replaced six synthetic chart reconstructions with official FAA-CT-8080-2H figures: Figures 20, 21, 23, 48, 64, and 65.
+- Rewrote image-based questions to use those FAA figures.
+- Expanded assessment bank from 126 to 150 original EFVS training items.
+- Rebalanced the 60-question mock-exam draw to approximate FAA ACS topic percentages: Regulations 20%, Airspace 20%, Weather 13%, Loading/Performance 10%, Operations 37% by module proxy.
+- Maintained FAA reference standard: 60 questions, 120 minutes, 70% FAA passing score; EFVS internal mastery threshold remains 80%.
+- Retained static instructor presentation standard; no AI lip-sync or gesture animation.
+
+Release holds:
+- EFVS institutional SME signoff on RC2 bank and source crosswalk.
+- Target LMS import/relaunch/score/completion test for SCORM 1.2 and SCORM 2004 4th Edition.

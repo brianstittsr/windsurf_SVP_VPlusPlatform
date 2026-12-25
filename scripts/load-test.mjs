@@ -2,113 +2,179 @@
 /**
  * EFVS Academy load/stress test — dependency-free concurrency runner.
  *
- * Targets the proposal's performance profile:
- *   - 500+ concurrent users
- *   - Course page loads < 3 s
- *   - API responses < 1 s
+ * Targets: 500+ concurrent workers, page p95 < 3000 ms, API p95 < 1000 ms.
+ * Fetch measures full HTTP response bodies, NOT browser rendering or media.
  *
- * Usage:
- *   node scripts/load-test.mjs [options]
- *
- * Options (env or flags):
- *   BASE_URL=https://academy.efvertical.com   target origin (default http://localhost:3000)
- *   TOKEN=<firebase id token>                 Bearer token for authed endpoints
- *   CONCURRENCY=50                            simultaneous workers (default 50; try 500 for full profile)
- *   DURATION=30                               seconds per scenario (default 30)
- *   COURSE_ID=<id>                            course for page/quiz scenarios
- *   LESSON_ID=<id>                            quiz lesson for the quiz GET scenario
- *   --scenario=pages|api|mixed                which scenarios to run (default mixed)
- *
- * Scenarios:
- *   pages  — public catalog + course page (target: p95 < 3 s)
- *   api    — authed quiz GET + progress POST (target: p95 < 1 s; skipped without TOKEN/ids)
- *
- * Results print per-scenario percentiles + error rates and exit non-zero
- * if p95 exceeds the proposal thresholds.
+ * Usage: node scripts/load-test.mjs --scenario=pages|api|mixed [--require-full-profile]
+ * Env: BASE_URL (default http://localhost:3000), TOKEN (Firebase ID token),
+ * CONCURRENCY (50), DURATION (30 seconds per group), REQUEST_TIMEOUT_MS (10000),
+ * MAX_REQUESTS (100000 per group), COURSE_ID, LESSON_ID (quiz), ENROLLMENT_ID,
+ * PROGRESS_LESSON_ID (disposable non-assessment lesson).
+ * Remote execution requires ALLOW_REMOTE_LOAD_TEST=true after separate approval.
+ * Progress POST requires ALLOW_PROGRESS_WRITES=true and disposable staging data;
+ * it sets completed=false and recalculates enrollment progress. Never use real learners.
+ * --require-full-profile requires all endpoints, writes, and concurrency >= 500.
+ * Missing optional fixtures are reported as reduced coverage, not full acceptance.
+ * Tokens, cookies, response bodies, and learner identifiers are never printed.
  */
-
-const BASE_URL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
-const TOKEN = process.env.TOKEN || "";
-const CONCURRENCY = Number(process.env.CONCURRENCY || 50);
-const DURATION_S = Number(process.env.DURATION || 30);
-const COURSE_ID = process.env.COURSE_ID || "";
-const LESSON_ID = process.env.LESSON_ID || "";
-const SCENARIO = process.argv.find((a) => a.startsWith("--scenario="))?.split("=")[1] || "mixed";
 
 const PAGE_BUDGET_MS = 3000;
 const API_BUDGET_MS = 1000;
+let interrupted = false;
+const controller = new AbortController();
 
-/** Timed request returning latency ms; throws on HTTP >= 400. */
-async function timed(path, init) {
-  const start = performance.now();
-  const res = await fetch(`${BASE_URL}${path}`, {
-    redirect: "follow",
-    ...init,
-    headers: {
-      ...(TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {}),
-      ...(init?.headers || {}),
-    },
-  });
-  const ms = performance.now() - start;
-  if (res.status >= 400) throw new Error(`${path} → ${res.status}`);
-  await res.arrayBuffer().catch(() => {});
-  return ms;
+function integerSetting(name, fallback, maximum) {
+  const value = Number(process.env[name] ?? fallback);
+  if (!Number.isSafeInteger(value) || value < 1 || value > maximum) {
+    throw new Error(`${name} must be an integer between 1 and ${maximum}`);
+  }
+  return value;
 }
 
-const SCENARIOS = {
-  pages: [
-    () => timed("/portal/courses"),
-    () => (COURSE_ID ? timed(`/portal/courses/${COURSE_ID}`) : timed("/portal/courses")),
-    () => timed("/"),
-  ],
-  api: [
-    () => timed(`/api/lms/quiz?lessonId=${encodeURIComponent(LESSON_ID)}${COURSE_ID ? `&courseId=${COURSE_ID}` : ""}`),
-  ],
-};
+function configuration() {
+  const base = new URL(process.env.BASE_URL || "http://localhost:3000");
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname);
+  if (!["http:", "https:"].includes(base.protocol) || base.username || base.password ||
+      base.pathname !== "/" || base.search || base.hash) {
+    throw new Error("BASE_URL must be an HTTP(S) origin without credentials, path, query, or fragment");
+  }
+  if (!local && (base.protocol !== "https:" || process.env.ALLOW_REMOTE_LOAD_TEST !== "true")) {
+    throw new Error("Remote tests require HTTPS and ALLOW_REMOTE_LOAD_TEST=true after explicit approval");
+  }
+  const scenario = process.argv.find((arg) => arg.startsWith("--scenario="))?.slice(11) || "mixed";
+  const knownArgs = process.argv.slice(2).every((arg) => arg === "--require-full-profile" || arg === `--scenario=${scenario}`);
+  if (!knownArgs || !["pages", "api", "mixed"].includes(scenario)) throw new Error("Invalid scenario or argument");
+  const config = {
+    origin: base.origin,
+    concurrency: integerSetting("CONCURRENCY", 50, 10000),
+    duration: integerSetting("DURATION", 30, 86400),
+    timeout: integerSetting("REQUEST_TIMEOUT_MS", 10000, 300000),
+    maxRequests: integerSetting("MAX_REQUESTS", 100000, 1000000),
+    token: process.env.TOKEN || "",
+    courseId: process.env.COURSE_ID || "",
+    lessonId: process.env.LESSON_ID || "",
+    enrollmentId: process.env.ENROLLMENT_ID || "",
+    progressLessonId: process.env.PROGRESS_LESSON_ID || "",
+    writes: process.env.ALLOW_PROGRESS_WRITES === "true",
+    full: process.argv.includes("--require-full-profile"),
+    scenario,
+  };
+  for (const key of ["courseId", "lessonId", "enrollmentId", "progressLessonId"]) {
+    if (config[key] && (config[key].length > 120 || config[key].includes("/"))) throw new Error(`Invalid ${key}`);
+  }
+  if (config.token && /[\r\n;]/.test(config.token)) throw new Error("Invalid TOKEN format");
+  if (config.writes && (!config.token || !config.courseId || !config.enrollmentId || !config.progressLessonId)) {
+    throw new Error("Progress writes require TOKEN, COURSE_ID, ENROLLMENT_ID, and PROGRESS_LESSON_ID");
+  }
+  if (config.full && (scenario !== "mixed" || config.concurrency < 500 || !config.writes || !config.lessonId)) {
+    throw new Error("Full profile requires mixed, CONCURRENCY >= 500, quiz fixture, and enabled progress writes with all fixtures");
+  }
+  return config;
+}
 
-async function runScenario(name, jobs, budgetMs) {
-  console.log(`\n▶ ${name} — ${CONCURRENCY} workers, ${DURATION_S}s (budget p95 < ${budgetMs}ms)`);
-  const latencies = [];
-  let ok = 0, errors = 0;
-  const deadline = Date.now() + DURATION_S * 1000;
+function endpoints(config) {
+  const pages = [
+    { name: "home", path: "/", budget: PAGE_BUDGET_MS },
+    { name: "catalog-page", path: "/pricing", budget: PAGE_BUDGET_MS },
+  ];
+  const api = [{ name: "catalog-api", path: "/api/catalog/courses", budget: API_BUDGET_MS, json: true }];
+  if (config.token) {
+    pages.push({ name: "portal-catalog", path: "/portal/courses", budget: PAGE_BUDGET_MS, auth: true });
+    if (config.courseId) pages.push({ name: "course-page", path: `/portal/courses/${encodeURIComponent(config.courseId)}`, budget: PAGE_BUDGET_MS, auth: true });
+    if (config.lessonId) api.push({ name: "quiz-get", path: `/api/lms/quiz?lessonId=${encodeURIComponent(config.lessonId)}`, budget: API_BUDGET_MS, json: true, auth: true });
+  }
+  if (config.writes) api.push({
+    name: "progress-post", path: "/api/lms/progress", budget: API_BUDGET_MS, json: true, auth: true,
+    body: JSON.stringify({ lessonId: config.progressLessonId, courseId: config.courseId, enrollmentId: config.enrollmentId, completed: false }),
+  });
+  return { pages, api };
+}
 
-  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
-    while (Date.now() < deadline) {
-      const job = jobs[Math.floor(Math.random() * jobs.length)];
+async function timed(config, endpoint) {
+  const headers = {};
+  if (endpoint.auth) {
+    headers.Authorization = `Bearer ${config.token}`;
+    if (!endpoint.json) headers.Cookie = `__session=${config.token}`;
+  }
+  if (endpoint.body) headers["Content-Type"] = "application/json";
+  const response = await fetch(`${config.origin}${endpoint.path}`, {
+    method: endpoint.body ? "POST" : "GET", headers, body: endpoint.body,
+    redirect: "manual", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(config.timeout)]),
+  });
+  const body = await response.text();
+  if (!response.ok) return `http-${response.status}`;
+  if (endpoint.json) {
+    if (!response.headers.get("content-type")?.includes("application/json")) return "invalid-content-type";
+    try {
+      const payload = JSON.parse(body);
+      if (!payload || typeof payload !== "object" || payload.error || payload.data == null) return "invalid-api-response";
+    } catch {
+      return "invalid-json";
+    }
+  } else if (!response.headers.get("content-type")?.includes("text/html") || !body.trim()) {
+    return "invalid-page-response";
+  }
+  return null;
+}
+
+function percentile(sorted, percent) {
+  return sorted.length ? Math.round(sorted[Math.ceil(sorted.length * percent / 100) - 1] * 100) / 100 : null;
+}
+
+async function runScenario(config, name, jobs) {
+  console.log(`\n${name}: ${config.concurrency} workers, ${config.duration}s maximum, ${config.maxRequests} request cap`);
+  const stats = jobs.map((endpoint) => ({ endpoint, latencies: [], errors: {} }));
+  const started = performance.now();
+  const deadline = started + config.duration * 1000;
+  let requests = 0;
+  await Promise.all(Array.from({ length: config.concurrency }, async () => {
+    while (!interrupted && performance.now() < deadline && requests < config.maxRequests) {
+      const row = stats[requests++ % stats.length];
+      const start = performance.now();
+      let error;
       try {
-        latencies.push(await job());
-        ok += 1;
-      } catch {
-        errors += 1;
+        error = await timed(config, row.endpoint);
+      } catch (failure) {
+        error = failure.name === "TimeoutError" ? "timeout" : "request-failed";
       }
+      if (error) row.errors[error] = (row.errors[error] || 0) + 1;
+      else row.latencies.push(performance.now() - start);
     }
   }));
-
-  latencies.sort((a, b) => a - b);
-  const pct = (p) => (latencies.length ? Math.round(latencies[Math.min(latencies.length - 1, Math.floor((p / 100) * latencies.length))]) : 0);
-  const total = ok + errors;
-  const result = {
-    requests: total, ok, errors,
-    rps: Math.round(total / DURATION_S),
-    p50: pct(50), p95: pct(95), p99: pct(99),
-    max: latencies.length ? Math.round(latencies[latencies.length - 1]) : 0,
-  };
-  console.table(result);
-  const pass = result.p95 > 0 && result.p95 < budgetMs && errors / Math.max(total, 1) < 0.01;
-  console.log(pass ? `✔ ${name} meets target` : `✘ ${name} MISSES target (p95 ${result.p95}ms vs ${budgetMs}ms, errors ${errors})`);
-  return pass;
+  const elapsedSeconds = (performance.now() - started) / 1000;
+  const results = stats.map(({ endpoint, latencies, errors }) => {
+    latencies.sort((a, b) => a - b);
+    const failures = Object.values(errors).reduce((total, count) => total + count, 0);
+    const total = latencies.length + failures;
+    const p95 = percentile(latencies, 95);
+    return {
+      endpoint: endpoint.name, requests: total, ok: latencies.length, errors: failures,
+      errorRate: total ? failures / total : 1,
+      p50Ms: percentile(latencies, 50), p95Ms: p95, p99Ms: percentile(latencies, 99),
+      maxMs: latencies.length ? Math.round(latencies.at(-1) * 100) / 100 : null,
+      pass: latencies.length > 0 && p95 < endpoint.budget && failures / total < 0.01,
+      errorCounts: errors,
+    };
+  });
+  console.table(results.map((row) => ({ ...row, errorCounts: JSON.stringify(row.errorCounts) })));
+  console.log(`Elapsed ${elapsedSeconds.toFixed(2)}s; ${(requests / elapsedSeconds).toFixed(1)} requests/s; cap reached: ${requests >= config.maxRequests}`);
+  return results.every((row) => row.pass);
 }
 
-const results = [];
-if (SCENARIO === "pages" || SCENARIO === "mixed") {
-  results.push(await runScenario("pages", SCENARIOS.pages, PAGE_BUDGET_MS));
-}
-if ((SCENARIO === "api" || SCENARIO === "mixed") && TOKEN && LESSON_ID) {
-  results.push(await runScenario("api", SCENARIOS.api, API_BUDGET_MS));
-} else if (SCENARIO !== "pages") {
-  console.log("\n⚠ api scenario skipped — set TOKEN and LESSON_ID to include authed endpoints.");
+async function main() {
+  const config = configuration();
+  const groups = endpoints(config);
+  console.log(`Target ${config.origin}; HTTP-only measurements, not browser page-load acceptance.`);
+  console.log(`Coverage: ${Object.values(groups).flat().map((endpoint) => endpoint.name).join(", ")}; selected: ${config.scenario}`);
+  if (!config.full) console.log("Partial/smoke profile only; this run cannot establish full proposal performance acceptance.");
+  if (config.writes) console.log("WARNING: progress writes enabled; disposable fixtures only. Completion is set to false and recalculated.");
+  const results = [];
+  for (const [name, jobs] of Object.entries(groups)) {
+    if (config.scenario === name || config.scenario === "mixed") results.push(await runScenario(config, name, jobs));
+  }
+  console.log(interrupted ? "Interrupted; FAILED" : results.every(Boolean) ? "Selected HTTP checks PASSED; browser/per-user UAT remains separate." : "FAILED: latency, HTTP, or error-rate target missed.");
+  process.exitCode = !interrupted && results.length > 0 && results.every(Boolean) ? 0 : 1;
 }
 
-console.log("\n=== Summary ===");
-console.log(`Target: ${CONCURRENCY} concurrent · ${BASE_URL}`);
-process.exit(results.every(Boolean) && results.length > 0 ? 0 : 1);
+process.once("SIGINT", () => { interrupted = true; controller.abort(); });
+await main().catch((error) => { console.error(`Load test failed: ${error instanceof Error ? error.message : "runner error"}`); process.exitCode = 1; });

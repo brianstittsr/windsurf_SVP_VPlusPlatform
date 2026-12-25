@@ -17,7 +17,8 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   const data = snap.data() as { mimeType?: string; base64Data?: string; isActive?: boolean };
-  if (data.isActive === false || !data.base64Data || !data.mimeType) {
+  if (data.isActive === false || !data.base64Data || !data.mimeType ||
+      !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(data.mimeType)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   return new NextResponse(Buffer.from(data.base64Data, "base64"), {

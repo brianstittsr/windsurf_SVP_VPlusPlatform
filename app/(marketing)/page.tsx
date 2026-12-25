@@ -102,6 +102,7 @@ export default function HomePage() {
                 src="/images/part107.jpg"
                 alt="FAA Part 107 training"
                 fill
+                sizes="(min-width: 768px) 50vw, 100vw"
                 className="object-cover"
               />
             </div>

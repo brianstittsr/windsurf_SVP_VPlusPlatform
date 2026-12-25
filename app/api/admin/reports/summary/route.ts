@@ -43,7 +43,7 @@ function toIso(value: unknown): string {
  */
 export async function GET(req: NextRequest) {
   try {
-    await requireLmsStaff(req);
+    const actor = await requireLmsStaff(req);
     if (!adminDb) return NextResponse.json({ error: "Service unavailable" }, { status: 503 });
     const db = adminDb;
 
@@ -55,7 +55,9 @@ export async function GET(req: NextRequest) {
         db.collection(COLLECTIONS.CERTIFICATES).limit(5000).get(),
         db.collection(COLLECTIONS.TEAM_MEMBERS).limit(2000).get(),
         db.collection(LMS_COLLECTIONS.LESSON_PROGRESS).limit(10000).get(),
-        db.collection(COLLECTIONS.AUDIT_LOGS).orderBy("createdAt", "desc").limit(50).get(),
+        actor.role === "admin"
+          ? db.collection(COLLECTIONS.AUDIT_LOGS).orderBy("createdAt", "desc").limit(50).get()
+          : Promise.resolve({ docs: [] }),
       ]);
 
     const memberName = new Map<string, string>();
@@ -137,7 +139,7 @@ export async function GET(req: NextRequest) {
     }
     for (const doc of quizSnap.docs) {
       const d = doc.data();
-      const at = toIso(d.createdAt || d.attemptedAt);
+      const at = toIso(d.completedAt || d.createdAt || d.attemptedAt);
       if (at) activity.push({
         kind: "quiz_attempt", at,
         studentName: memberName.get(d.studentId) || d.studentId || "",

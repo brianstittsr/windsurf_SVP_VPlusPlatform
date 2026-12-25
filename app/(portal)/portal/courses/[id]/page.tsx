@@ -120,6 +120,7 @@ export default function CourseDetailPage() {
                 src={course.imageUrl}
                 alt={course.title}
                 fill
+                sizes="(min-width: 768px) 66vw, 100vw"
                 className="object-cover"
               />
             </div>

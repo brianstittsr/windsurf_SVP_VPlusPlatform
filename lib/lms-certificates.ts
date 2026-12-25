@@ -3,6 +3,7 @@ import { Timestamp } from "firebase-admin/firestore";
 import { adminDb, adminStorage } from "@/lib/firebase-admin";
 import { createCertificatePdfBytes } from "@/lib/certificate-pdf";
 import { sendCertificateIssuedEmail } from "@/lib/lms-notifications";
+import { hasTrainingAccess } from "@/lib/lms-integrity";
 import { COLLECTIONS, type CertificateDoc, type EnrollmentDoc, type StudentDocumentDoc } from "@/lib/schema";
 
 export interface CertificateIssueResult {
@@ -15,15 +16,15 @@ export interface CertificateIssueResult {
 /** True when every course module and required exam is complete for the enrollment. */
 export async function enrollmentIsComplete(enrollment: EnrollmentDoc, courseId: string): Promise<boolean> {
   if (!adminDb) return false;
-  // Ported-shape fast path: completedAt is only stamped at 100%.
-  if (enrollment.completedAt) return true;
+  // Revalidate course membership and evidence rather than trusting completedAt.
+  if (enrollment.courseId !== courseId) return false;
 
   // Ported-shape check: every courseLesson has a completed lessonProgress doc.
   const lessons = await adminDb.collection(COLLECTIONS.COURSE_LESSONS).where("courseId", "==", courseId).get();
   if (!lessons.empty) {
     const progress = await adminDb.collection(COLLECTIONS.LESSON_PROGRESS).where("enrollmentId", "==", enrollment.id).where("isCompleted", "==", true).get();
     const completedIds = new Set(progress.docs.map((d) => d.get("lessonId")));
-    if (lessons.docs.every((lesson) => completedIds.has(lesson.id))) return true;
+    return lessons.docs.every((lesson) => completedIds.has(lesson.id));
   }
 
   const modules = await adminDb.collection(COLLECTIONS.COURSE_MODULES).where("courseId", "==", courseId).get();
@@ -68,7 +69,7 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
   if (!enrollmentSnap.exists) return { status: "not_eligible" };
   const enrollment = { id: enrollmentSnap.id, ...enrollmentSnap.data() } as EnrollmentDoc;
   // Ported enrollments may not carry status; only explicitly inactive ones are ineligible.
-  if (enrollment.status === "cancelled" || enrollment.status === "expired") return { status: "not_eligible" };
+  if (!hasTrainingAccess(enrollment)) return { status: "not_eligible" };
 
   // Dedupe on the enrollment's recorded certificate first, then by query.
   if (enrollment.certificateId) return { status: "existing", certificateId: enrollment.certificateId };
@@ -132,21 +133,35 @@ export async function tryIssueCertificate(enrollmentId: string, actorId: string,
     uploadedBy: "EFVS Academy",
     createdAt: now as unknown as StudentDocumentDoc["createdAt"],
   };
-  await certRef.set(certData);
-  await enrollmentSnap.ref.update({ certificateId: certRef.id, certificateIssuedAt: now });
-  await adminDb.collection(COLLECTIONS.STUDENT_DOCUMENTS).doc(`certificate_${certRef.id}`).set(studentDocument);
-  await adminDb.collection(COLLECTIONS.AUDIT_LOGS).add({
-    actorId,
-    actorEmail,
-    action: "certificate.issued",
-    entityType: "certificate",
-    entityId: certRef.id,
-    metadata: { enrollmentId: enrollment.id, courseId: enrollment.courseId, automatic: true },
-    createdAt: now,
+  const db = adminDb;
+  const issuance = await db.runTransaction(async (transaction): Promise<CertificateIssueResult> => {
+    const freshEnrollment = await transaction.get(enrollmentSnap.ref);
+    if (!freshEnrollment.exists || !hasTrainingAccess(freshEnrollment.data() || {})) {
+      return { status: "not_eligible" };
+    }
+    const existingId = freshEnrollment.get("certificateId") as string | undefined;
+    if (existingId) return { status: "existing", certificateId: existingId };
+    const duplicateNumber = await transaction.get(db.collection(COLLECTIONS.CERTIFICATES)
+      .where("certificateNumber", "==", certData.certificateNumber).limit(1));
+    if (!duplicateNumber.empty) throw new Error("Certificate number collision; retry issuance");
+    transaction.create(certRef, certData);
+    transaction.update(enrollmentSnap.ref, { certificateId: certRef.id, certificateIssuedAt: now });
+    transaction.set(db.collection(COLLECTIONS.STUDENT_DOCUMENTS).doc(`certificate_${certRef.id}`), studentDocument);
+    transaction.set(db.collection(COLLECTIONS.AUDIT_LOGS).doc(`certificate_${certRef.id}`), {
+      actorId,
+      actorEmail,
+      action: "certificate.issued",
+      entityType: "certificate",
+      entityId: certRef.id,
+      metadata: { enrollmentId: enrollment.id, courseId: enrollment.courseId, automatic: true },
+      createdAt: now,
+    });
+    return { status: "issued", certificateId: certRef.id, certificateNumber: certData.certificateNumber, publicCredentialId: certData.publicCredentialId };
   });
+  if (issuance.status !== "issued") return issuance;
   if (studentEmail) {
     const origin = process.env.NEXT_PUBLIC_APP_URL || "";
-    void sendCertificateIssuedEmail({
+    await sendCertificateIssuedEmail({
       to: studentEmail,
       learnerName: certData.studentName || "Learner",
       courseTitle: course.title,

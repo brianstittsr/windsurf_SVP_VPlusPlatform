@@ -81,6 +81,7 @@ export default function CourseCatalogPage() {
                     src={course.imageUrl}
                     alt={course.title}
                     fill
+                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                     className="object-cover"
                   />
                 </div>

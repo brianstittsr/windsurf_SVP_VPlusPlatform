@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<rect width="1920" height="1080" fill="#081421"/><rect x="0" y="0" width="1920" height="16" fill="#B9C3CC"/>
+<circle cx="1550" cy="510" r="300" fill="none" stroke="#27445B" stroke-width="2"/><circle cx="1550" cy="510" r="210" fill="none" stroke="#1C3347" stroke-width="2"/>
+<path d="M1320 620 L1550 365 L1780 620" fill="none" stroke="#B9C3CC" stroke-width="5"/><path d="M1390 620 L1550 445 L1710 620" fill="none" stroke="#60788C" stroke-width="3"/>
+<text x="120" y="160" fill="#9FB2C2" font-family="Arial,Helvetica,sans-serif" font-size="34" letter-spacing="3">EAGLE FLIGHT VERTICAL SOLUTIONS® | UAS TRAINING ACADEMY</text>
+<text x="120" y="300" fill="#FFFFFF" font-family="Arial,Helvetica,sans-serif" font-size="76" font-weight="700">Fatigue, stress and visual limitations</text>
+<foreignObject x="120" y="355" width="1050" height="260"><div xmlns="http://www.w3.org/1999/xhtml" style="font-family:Arial,Helvetica,sans-serif;font-size:38px;line-height:1.35;color:#C8D2DB">Human-performance degradation timeline.</div></foreignObject>
+<rect x="120" y="760" width="360" height="4" fill="#B9C3CC"/><text x="120" y="825" fill="#9FB2C2" font-family="Arial" font-size="28">AC1 PART 107 • G07-04</text>
+<text x="120" y="1010" fill="#71889B" font-family="Arial" font-size="22">EFVS original instructional graphic • Regulatory baseline 2026-09-22</text>
+</svg>

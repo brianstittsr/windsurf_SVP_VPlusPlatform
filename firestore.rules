@@ -26,6 +26,12 @@ service cloud.firestore {
       return isAuthenticated() && resource.data[field] == request.auth.uid;
     }
 
+    function ownsStudentRecord() {
+      return isAuthenticated()
+        && resource.data.get('studentId', '') != ''
+        && get(/databases/$(database)/documents/teamMembers/$(resource.data.studentId)).data.firebaseUid == request.auth.uid;
+    }
+
     function ownsNew(field) {
       return isAuthenticated() && request.resource.data[field] == request.auth.uid;
     }
@@ -123,7 +129,7 @@ service cloud.firestore {
     // Learning progress — learners own their records; staff can view all
     // =========================================================================
     match /lessonProgress/{docId} {
-      allow read: if isStaff() || isOwner('firebaseUid');
+      allow read: if isStaff() || ownsStudentRecord();
       allow write: if isStaff();
     }
     // =========================================================================

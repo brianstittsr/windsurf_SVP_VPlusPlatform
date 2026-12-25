@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase-admin";
 import { lmsApiError, requireLmsActor, type LmsApiActor } from "@/lib/lms-api-auth";
 import { COLLECTIONS } from "@/lib/schema";
+import { hasTrainingAccess } from "@/lib/lms-integrity";
 import { LMS_COLLECTIONS } from "@/lib/firebase-lms";
 
 /**
@@ -35,9 +36,8 @@ async function requireEnrollment(db: FirebaseFirestore.Firestore, actor: LmsApiA
   const enrollment = await db.collection(COLLECTIONS.ENROLLMENTS)
     .where("studentId", "==", actor.studentId)
     .where("courseId", "==", courseId)
-    .limit(1)
     .get();
-  if (enrollment.empty) {
+  if (!enrollment.docs.some((doc) => hasTrainingAccess(doc.data()))) {
     throw Object.assign(new Error("Course enrollment required"), { status: 403 });
   }
 }

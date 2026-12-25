@@ -3,6 +3,8 @@
  * Provides AI-powered generation for course syllabi, lessons, quizzes, and exams
  */
 
+import { auth } from "@/lib/firebase";
+
 export interface CourseOutline {
   title: string;
   description: string;
@@ -72,9 +74,11 @@ export interface GeneratedExam {
 
 // API call helper
 async function callAI(systemPrompt: string, userPrompt: string): Promise<string> {
+  const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Sign in to generate course content");
   const response = await fetch("/api/ai/course-generate", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ systemPrompt, userPrompt }),
   });
 

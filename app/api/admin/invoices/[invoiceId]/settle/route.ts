@@ -20,7 +20,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ invoiceId:
       adminDb.collection(COLLECTIONS.TEAM_MEMBERS).doc(invoice.studentId).get(),
     ]);
     if (!courseSnap.exists || !memberSnap.exists) return NextResponse.json({ error: "Course or student profile not found" }, { status: 404 });
-    const course = courseSnap.data() as CourseDoc;
+    const course = { ...courseSnap.data(), id: courseSnap.id } as CourseDoc;
     const member = memberSnap.data() as TeamMemberDoc;
     if (!member.firebaseUid) return NextResponse.json({ error: "Student profile is not linked to an Academy account" }, { status: 409 });
     const now = Timestamp.now();

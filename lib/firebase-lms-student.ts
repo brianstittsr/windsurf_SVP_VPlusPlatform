@@ -81,6 +81,7 @@ export interface QuizSubmitResult {
 
 async function authedJson<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Not authenticated — please sign in again");
   const res = await fetch(path, {
     ...init,
     headers: {

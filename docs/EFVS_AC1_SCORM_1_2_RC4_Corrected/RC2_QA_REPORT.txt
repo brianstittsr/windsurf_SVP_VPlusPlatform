@@ -1,0 +1,28 @@
+EFVS AC1 RC2 COMPLETE ACS / SOURCE CROSSWALK AND GAP ANALYSIS
+Build: RC2-OFFICIAL-FAA-SOURCES-2026-10-06
+
+RESULT
+- FAA-S-ACS-10B unique knowledge elements mapped: 176
+- AC1 modules reviewed: M00-M11
+- Six synthetic chart exercises removed.
+- Six official FAA-CT-8080-2H figures integrated (Figures 20, 21, 23, 48, 64, 65).
+- Assessment bank expanded from 126 to 150 items.
+- 60-question mock exam retained with 120-minute timer.
+- FAA passing reference: 70%. EFVS internal mastery threshold: 80%.
+
+GAPS CLOSED / REINFORCED
+M00: 14-year knowledge-test eligibility vs 16-year certificate eligibility; 70% FAA passing score; 14-day retest wait; 24-calendar-month recency; FTN/IACRA workflow.
+M01: falsification/records; FAA inspection/compliance; safe-condition and medical fitness; careless/reckless; dropped objects; multiple-sUAS prohibition; hazardous materials; emergency deviation.
+M02: NOTAMs; night/ground/manned-aircraft lighting distinctions; lasers, thermal plumes, wires and low-altitude hazards.
+M03: airport types; Chart Supplement; runway/taxiway markings and signs; SIDA; wildlife; airport lighting.
+M04: weather charts; ASOS/AWOS; full ACS weather-effect list.
+M07: dehydration/heat; hyperventilation; medication; night physiology and illusions; fitness for flight.
+M08: lithium-battery safety; loss-link/GPS; RF limitations; maintenance records/personnel; night and OOP emergency/preflight considerations.
+M09: CTAF, UNICOM, ATIS, callsigns, phonetic alphabet and standard phraseology.
+M10: OOP categories/DoC/MoC/kinetic-energy/rotating-parts reinforcement; complete Remote ID element reinforcement.
+M11: ACS-coded remediation and October 27 embedded-image test-format practice.
+
+REMAINING RELEASE HOLDS
+1. EFVS authorized institutional SME signoff.
+2. Target-LMS interoperability testing for both SCORM standards.
+3. Production-release authorization/version control.

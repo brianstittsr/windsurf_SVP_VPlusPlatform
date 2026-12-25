@@ -19,8 +19,9 @@ function toIso(value: unknown): string {
 }
 
 function csvCell(value: unknown): string {
-  const s = value === null || value === undefined ? "" : String(value);
-  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  const raw = value === null || value === undefined ? "" : String(value);
+  const s = /^[\s]*[=+@-]|^[\t\r\n]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 function toCsv(headers: string[], rows: unknown[][]): string {
@@ -133,7 +134,7 @@ export async function GET(req: NextRequest) {
           return [
             doc.id, d.studentId, m.name, m.email, d.courseId, courses.get(d.courseId) || "",
             d.lessonId, d.attemptNumber ?? "", d.score ?? "", d.passed === true,
-            d.passingScore ?? "", d.seed || "", toIso(d.createdAt || d.attemptedAt),
+            d.passingScore ?? "", d.seed || "", toIso(d.completedAt || d.createdAt || d.attemptedAt),
           ];
         });
         return csvResponse(`efvs-assessments-${dateStamp()}.csv`, toCsv(
@@ -204,15 +205,15 @@ export async function GET(req: NextRequest) {
         const courseSnap = await adminDb.collection(COLLECTIONS.COURSES).doc(courseId).get();
         if (!courseSnap.exists) return NextResponse.json({ error: "Course not found" }, { status: 404 });
         const [modulesSnap, lessonsSnap] = await Promise.all([
-          adminDb.collection(LMS_COLLECTIONS.COURSE_MODULES).where("courseId", "==", courseId).orderBy("order").get(),
-          adminDb.collection(LMS_COLLECTIONS.LESSONS).where("courseId", "==", courseId).orderBy("order").get(),
+          adminDb.collection(LMS_COLLECTIONS.COURSE_MODULES).where("courseId", "==", courseId).get(),
+          adminDb.collection(LMS_COLLECTIONS.LESSONS).where("courseId", "==", courseId).get(),
         ]);
         const payload = {
           exportedAt: new Date().toISOString(),
           exportedBy: actor.email,
-          course: { id: courseSnap.id, ...courseSnap.data() },
-          modules: modulesSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
-          lessons: lessonsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+          course: { ...courseSnap.data(), id: courseSnap.id },
+          modules: modulesSnap.docs.map((doc) => ({ ...doc.data(), id: doc.id })),
+          lessons: lessonsSnap.docs.map((doc) => ({ ...doc.data(), id: doc.id })),
         };
         return new NextResponse(JSON.stringify(payload, null, 2), {
           headers: {

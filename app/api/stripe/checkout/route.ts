@@ -141,7 +141,7 @@ export async function POST(req: NextRequest) {
       const courseId = parsed.data.courseId;
       const courseSnap = await adminDb.collection(COLLECTIONS.COURSES).doc(courseId).get();
       if (!courseSnap.exists) return NextResponse.json({ error: "Course not found" }, { status: 404 });
-      const course = courseSnap.data() as CourseDoc;
+      const course = { ...courseSnap.data(), id: courseSnap.id } as CourseDoc;
       if (course.published !== true || course.archived === true) {
         return NextResponse.json({ error: "This course is not available for enrollment" }, { status: 409 });
       }

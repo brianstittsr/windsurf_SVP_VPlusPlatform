@@ -197,6 +197,7 @@ export default function CourseCheckoutPage() {
                     src={course.imageUrl}
                     alt={course.title}
                     fill
+                    sizes="128px"
                     className="object-cover"
                   />
                 </div>

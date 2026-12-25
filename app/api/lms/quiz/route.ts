@@ -17,6 +17,7 @@ import {
 } from "@/lib/lms-server";
 import { LMS_COLLECTIONS, type LessonDoc } from "@/lib/firebase-lms";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { hasTrainingAccess } from "@/lib/lms-integrity";
 
 export const dynamic = "force-dynamic";
 
@@ -77,7 +78,7 @@ export async function GET(request: NextRequest) {
     const learner = await requireLearner(request);
     const lessonId = request.nextUrl.searchParams.get("lessonId");
     const seed = request.nextUrl.searchParams.get("seed") ?? undefined;
-    const courseId = request.nextUrl.searchParams.get("courseId") ?? "";
+    let courseId = "";
     if (!lessonId) {
       return NextResponse.json({ error: "lessonId is required" }, { status: 400 });
     }
@@ -87,6 +88,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
     }
 
+    courseId = lesson.courseId;
+    if (!isStaffRole(learner.actor.teamMember.role)) {
+      const enrollments = await requireAdminDb().collection(LMS_COLLECTIONS.ENROLLMENTS)
+        .where("studentId", "==", learner.learnerId)
+        .where("courseId", "==", courseId).get();
+      if (!enrollments.docs.some((doc) => hasTrainingAccess(doc.data()))) {
+        return NextResponse.json({ error: "Active enrollment required" }, { status: 403 });
+      }
+    }
+    if (request.nextUrl.searchParams.get("attempts") === "true") {
+      const attempts = await requireAdminDb().collection(QUIZ_ATTEMPTS)
+        .where("studentId", "==", learner.learnerId)
+        .where("lessonId", "==", lessonId).get();
+      return NextResponse.json({ data: attempts.docs.map((doc) => ({ ...doc.data(), id: doc.id })) });
+    }
     const quiz = parseQuizContent(lesson.textContent);
     const served = selectQuizQuestions(quiz, seed);
     const [maxAttempts, attemptsUsed] = await Promise.all([
@@ -145,15 +161,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Quiz not found" }, { status: 404 });
     }
 
+    if (lesson.courseId !== courseId || !hasTrainingAccess(enrollment)) {
+      return NextResponse.json({ error: "Active enrollment in the quiz course required" }, { status: 403 });
+    }
     const quiz = parseQuizContent(lesson.textContent);
     if (quiz.questions.length === 0) {
       return NextResponse.json({ error: "Quiz has no questions" }, { status: 422 });
     }
 
-    const [maxAttempts, attemptsUsed] = await Promise.all([
-      resolveMaxAttempts(quiz, courseId),
-      countAttempts(learner.learnerId, lessonId),
-    ]);
+    const maxAttempts = await resolveMaxAttempts(quiz, courseId);
+    let attemptsUsed = await countAttempts(enrollment.studentId, lessonId);
     if (maxAttempts > 0 && attemptsUsed >= maxAttempts) {
       return NextResponse.json(
         { error: `Maximum attempts reached (${maxAttempts})`, data: { maxAttempts, attemptsUsed } },
@@ -176,29 +193,38 @@ export async function POST(request: NextRequest) {
 
     const db = requireAdminDb();
     const attemptRef = db.collection(QUIZ_ATTEMPTS).doc();
-    await attemptRef.set({
-      id: attemptRef.id,
-      studentId: enrollment.studentId,
-      lessonId,
-      courseId,
-      enrollmentId,
-      attemptNumber: attemptsUsed + 1,
-      seed: seed ?? null,
-      servedQuestionIds: served.map((q) => q.id),
-      questions: served.map((q) => ({
-        id: q.id,
-        question: q.question,
-        options: q.options,
-        correctAnswer: q.correctAnswer,
-        explanation: q.explanation ?? null,
-      })),
-      answers,
-      score,
-      totalQuestions: served.length,
-      passed,
-      passingScore: quiz.passingScore,
-      startedAt: Timestamp.now(),
-      completedAt: Timestamp.now(),
+    await db.runTransaction(async (transaction) => {
+      const priorAttempts = await transaction.get(db.collection(QUIZ_ATTEMPTS)
+        .where("studentId", "==", enrollment.studentId)
+        .where("lessonId", "==", lessonId));
+      attemptsUsed = priorAttempts.size;
+      if (maxAttempts > 0 && attemptsUsed >= maxAttempts) {
+        throw new GPTLessonAuthError("Maximum attempts reached", 429);
+      }
+      transaction.set(attemptRef, {
+        id: attemptRef.id,
+        studentId: enrollment.studentId,
+        lessonId,
+        courseId,
+        enrollmentId,
+        attemptNumber: attemptsUsed + 1,
+        seed: seed ?? null,
+        servedQuestionIds: served.map((q) => q.id),
+        questions: served.map((q) => ({
+          id: q.id,
+          question: q.question,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation ?? null,
+        })),
+        answers,
+        score,
+        totalQuestions: served.length,
+        passed,
+        passingScore: quiz.passingScore,
+        startedAt: Timestamp.now(),
+        completedAt: Timestamp.now(),
+      });
     });
 
     let certificateId: string | null = null;

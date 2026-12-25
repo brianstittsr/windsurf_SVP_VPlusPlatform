@@ -1,0 +1,6 @@
+Authoritative source set used for this RC2 build:
+- FAA-S-ACS-10B, Remote Pilot - Small Unmanned Aircraft Systems Airman Certification Standards (April 2021; current FAA listing verified 2026-10-06).
+- FAA-G-8082-22, Remote Pilot - Small Unmanned Aircraft Systems Study Guide (August 2016), used as supporting instructional material only where not superseded by current rules/guidance.
+- FAA-CT-8080-2H, Airman Knowledge Testing Supplement for Sport Pilot, Recreational Pilot, Remote Pilot, and Private Pilot (2018), used for official testing figures in RC2.
+- Current FAA Part 107 guidance and 14 CFR Parts 89/107 for regulatory currency.
+- FAA Airman Testing Community Advisory, April 2026: UAG embedded-image transition effective October 27, 2026.

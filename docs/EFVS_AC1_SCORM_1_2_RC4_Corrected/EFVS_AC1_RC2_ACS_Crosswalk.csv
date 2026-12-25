@@ -1,0 +1,177 @@
+﻿ACS element,ACS description,AC1 module(s),RC2 status,source basis
+UA.I.A.K1,Applicability of 14 CFR part 107 to small unmanned aircraft operations.,M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.A.K2,Definitions used in 14 CFR part 107.,M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.A.K3,"The ramifications of falsification, reproduction, or alteration of a certificate, rating, authorization,",M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.A.K4,Accident reporting.,M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.A.K5,"Inspection, testing, and demonstration of compliance.",M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.A.K6,Multiple category sUAS.,M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.A.K7,Record retention.,M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.A.K8,Previously manufactured sUAS.,M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K1,Registration requirements for sUAS.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K2,Requirement for the sUAS to be in a condition for safe operation.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K3,Medical condition(s) that would interfere with safe operation of an sUAS.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K4,Responsibility and authority of the remote PIC.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K4a,a. Allowing a person other than the remote PIC to manipulate the flight controls,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K5,Regulatory deviation and reporting requirements for in-flight emergencies.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K6,Hazardous operations.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K6a,a. Careless or reckless,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K6b,b. Dropping an object,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K7,Operating from a moving aircraft or moving land- or water-borne vehicle.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K8,Alcohol or drugs and the provisions on prohibition of use.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K9,Daylight operations.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K10,Visual line of sight (VLOS) aircraft operations.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K11,Requirements when a visual observer is used.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K12,Prohibition of operating multiple sUAS.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K13,Prohibition of carrying hazardous material.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K14,Staying safely away from other aircraft and right-of-way rules.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K14a,a. See and avoid other aircraft and other potential hazard considerations of the remote PIC,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K15,"Operations over human beings (Refer to Area of Operation I, Task E).",M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K16,Prior authorization required for operation in certain airspace.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K17,Operating in the vicinity of airports.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K18,Operating in prohibited or restricted areas.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K19,Flight restrictions in the proximity of certain areas designated by notice to airmen (NOTAM).,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K20,"Preflight familiarization, inspection, and actions for aircraft operations.",M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K21,Operating limitations for sUAS.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K21a,a. Maximum groundspeed,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K21b,b. Altitude limitations,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K21c,c. Minimum visibility,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K21d,d. Cloud clearance requirements,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K22,Requirements for a Remote Pilot Certificate with an sUAS rating.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K23,Automated operations.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K24,Civil twilight operations.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K25,Night operations.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K26,Transportation of property.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K27,ATC transponder equipment prohibition.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.B.K28,ADS-B Out prohibition.,M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.C.K1,Offenses involving alcohol or drugs.,M00,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.C.K2,The consequences of refusing to submit to a drug or alcohol test or to furnish test results.,M00,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.C.K3,The eligibility requirements for a Remote Pilot Certificate with an sUAS rating.,M00,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.C.K4,Aeronautical knowledge recency.,M00,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.D.K1,Waiver policy and requirements.,M01,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K1,Remote pilot responsibilities when operating over people.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K2,Operations over people at night.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K3,"Category of operations, including:",M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K3a,a. Category 1,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K3b,b. Category 2,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K3c,c. Category 3,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K3d,d. Category 4,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K4,Selecting an operational area.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K5,Minimum distances from a person.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K6,Operations over moving vehicles.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K7,Modifications to an sUAS.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K8,Closed and restricted access sites.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K9,Remote Pilot operating instructions.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K10,Required components and Category declaration.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K11,Optional components.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K12,"Applicant produced, designed, or modified sUAS for operations over people.",M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K13,Declaration of Compliance (DoC).,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K14,Maintenance of an sUAS that is eligible for operations over people.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K15,Means of Compliance (MoC).,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K16,Impact kinetic energy.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.E.K17,Exposed rotating parts.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.F.K1,Standard remote identification.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.F.K2,Alternative remote identification.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.F.K3,Operations for aeronautical research.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.F.K4,ADS-B Out.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.F.K5,Confirmation of identification.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.F.K6,Minimum message elements broadcast for remote identification.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.I.F.K7,Product labeling.,M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K1,General airspace:,M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K1a,a. Class B controlled airspace,M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K1b,b. Class C controlled airspace,M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K1c,c. Class D controlled airspace,M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K1d,d. Class E controlled airspace,M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K1e,e. Class G uncontrolled airspace,M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K2,"Special-use airspace, such as prohibited, restricted, warning areas, military operation areas, alert",M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K3,"Other airspace areas, such as Airport Advisory Services, Military Training Routes (MTRs), Temporary",M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.A.K4,Air Traffic Control (ATC) and the NAS.,M02,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K1,Basic weather minimums.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K2,ATC authorizations and related operating limitations.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K3,Operations near airports.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4,Potential flight hazards.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4a,a. Common aircraft accident causal factors,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4b,b. Avoid flight beneath unmanned balloons,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4c,c. Emergency airborne inspection of other aircraft,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4d,d. Precipitation static,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4e,e. Light amplification by stimulated emission of radiation (laser) operations and reporting illumination,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4f,f. Avoiding flight in the vicinity of thermal plumes such as smoke stacks and cooling towers,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K4g,g. Flying in the wire environment,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K5,"The NOTAM system, including how to obtain an established NOTAM through Flight Service.",M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K6,Operator equipment for night flight.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K7,Ground structures and ground structure lighting.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K8,Hazards on the ground that do not have lighting.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K9,Manned aircraft lighting.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.II.B.K10,sUAS lighting requirements.,M02/M03/M06,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.A.K1,Internet weather briefing and sources of weather available for flight planning purposes.,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.A.K2,Aviation routine weather reports (METAR).,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.A.K3,Terminal aerodrome forecasts (TAF).,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.A.K4,Weather charts.,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.A.K5,Automated surface observing systems (ASOS) and automated weather observing systems (AWOS).,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1,Weather factors and their effects on performance.,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1a,a. Density altitude,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1b,b. Wind and currents,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1c,"c. Atmospheric stability, pressure, and temperature",M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1d,d. Air masses and fronts,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1e,e. Thunderstorms and microbursts,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1f,f. Tornadoes,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1g,g. Icing,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1h,h. Hail,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1i,i. Fog,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1j,j. Ceiling and visibility,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.III.B.K1k,k. Lightning,M04,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.IV.A.K1,"General loading and performance, including:",M05,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.IV.A.K1a,a. Effects of loading changes,M05,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.IV.A.K1b,"b. Balance, stability, and center of gravity",M05,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.IV.A.K2,Importance and use of performance data to calculate the effect on the aircraft’s performance of an,M05,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K1,Airport operations with and without an operating control tower.,M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K2,The description and use of a Common Traffic Advisory Frequency (CTAF) to monitor manned,M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K3,Recommended traffic advisory procedures used by manned aircraft pilots such as self-announcing of,M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K4,Aeronautical advisory communication station (UNICOM) and associated communication,M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K5,Automatic Terminal Information Service (ATIS).,M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K6,Aircraft call signs and registration numbers.,M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K7,The phonetic alphabet.,M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.A.K8,"Phraseology: altitudes, directions, speed, and time.",M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K1,"Types of airports such as towered, uncontrolled towered, heliport, and seaplane bases.",M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K2,"ATC towers, such as ensuring the remote pilot can monitor and interpret ATC communications",M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K3,Runway markings and signage.,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K4,Traffic patterns used by manned aircraft pilots.,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K5,Security Identification Display Areas (SIDA).,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K6,Sources for airport data.,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K6a,a. Aeronautical charts,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K6b,b. Chart Supplements,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K7,Avoiding bird and wildlife hazards and reporting collisions between aircraft and wildlife.,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.B.K8,Airport and seaplane base lighting.,M03/M09,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K1,Emergency planning and communication.,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K2,Characteristics and potential hazards of lithium batteries.,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K2a,a. Safe transportation such as proper inspection and handling,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K2b,b. Safe charging,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K2c,c. Safe usage,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K2d,d. Risks of fires involving lithium batteries,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K3,Loss of aircraft control link and fly-aways.,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K4,Loss of Global Positioning System (GPS) signal during flight and potential consequences.,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K5,Frequency spectrums and associated limitations.,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K6,Procedures for operations over people.,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.C.K7,Procedures for operations at night.,M08,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.D.K1,Aeronautical decision-making (ADM).,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.D.K1a,a. Effective team communication,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.D.K1b,b. Task management,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.D.K2,Crew Resource Management (CRM).,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.D.K3,Situational awareness.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.D.K4,Hazardous attitudes.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.D.K5,Hazard identification and risk assessment.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K1,Physiological considerations and their effects on safety such as dehydration and heatstroke.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K2,Drug and alcohol use.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K3,Prescription and over-the-counter medication.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K4,Hyperventilation.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K5,Stress and fatigue.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K6,Factors affecting vision.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K7,Fitness for flight.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K8,Physiological aspects of night operation.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.E.K9,Night illusions.,M07,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.F.K1,Basic maintenance.,M08/M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.F.K2,Preflight inspection.,M08/M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.F.K3,Techniques to mitigate mechanical failures of all elements used in sUAS operations such as the battery,M08/M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.F.K4,Appropriate record keeping.,M08/M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.F.K5,Persons that may perform maintenance on an sUAS.,M08/M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.F.K6,Preflight inspection for night operations.,M08/M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
+UA.V.F.K7,Manufacturer's Declaration of Compliance for Category 2 and 3 operations.,M08/M10,COVERED / RC2 REINFORCED,FAA-S-ACS-10B primary; supporting FAA-G-8082-22 and current Part 107 guidance as applicable
