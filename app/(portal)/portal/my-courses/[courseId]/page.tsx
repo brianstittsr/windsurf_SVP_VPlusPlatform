@@ -137,6 +137,10 @@ export default function CoursePlayerPage() {
       }
     } catch (error) {
       console.error("Error loading course:", error);
+      if (error instanceof Error && error.message.startsWith("Not authenticated")) {
+        router.push(`/sign-in?redirect=/portal/my-courses/${courseId}`);
+        return;
+      }
     } finally {
       setLoading(false);
     }

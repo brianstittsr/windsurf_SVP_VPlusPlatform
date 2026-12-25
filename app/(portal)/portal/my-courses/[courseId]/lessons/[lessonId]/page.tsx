@@ -114,6 +114,10 @@ export default function LessonViewerPage() {
       setProgress(progressData);
     } catch (error) {
       console.error("Error loading lesson:", error);
+      if (error instanceof Error && error.message.startsWith("Not authenticated")) {
+        router.push(`/sign-in?redirect=/portal/my-courses/${courseId}/lessons/${lessonId}`);
+        return;
+      }
     } finally {
       setLoading(false);
     }

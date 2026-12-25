@@ -1,4 +1,10 @@
-import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
+import {
+  initializeApp,
+  getApps,
+  getApp,
+  setLogLevel,
+  FirebaseApp,
+} from "firebase/app";
 import { getAuth, Auth } from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
@@ -22,6 +28,13 @@ let app: FirebaseApp | null = null;
 if (hasValidConfig) {
   app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 }
+
+// Firebase's heartbeat/telemetry writes to IndexedDB; browsers that block IDB
+// (incognito, cleared-on-exit site data, quota) log a non-fatal idb-set
+// warning. Downgrade Firebase's logger to errors so this noise stays out of
+// the console — auth and Firestore still work (sessions just won't persist
+// across restarts in such environments).
+setLogLevel("error");
 
 // Firebase services - only initialize if app exists
 export const auth: Auth | null = app ? getAuth(app) : null;

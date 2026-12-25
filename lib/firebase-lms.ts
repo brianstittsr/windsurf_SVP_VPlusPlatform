@@ -861,6 +861,7 @@ export async function enrollInCourse(
 
 async function lmsAuthedJson<T>(path: string): Promise<T> {
   const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Not authenticated — please sign in again");
   const res = await fetch(path, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
