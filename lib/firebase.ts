@@ -5,7 +5,15 @@ import {
   setLogLevel,
   FirebaseApp,
 } from "firebase/app";
-import { getAuth, Auth } from "firebase/auth";
+import {
+  initializeAuth,
+  getAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  inMemoryPersistence,
+  Auth,
+} from "firebase/auth";
 import { getFirestore, Firestore } from "firebase/firestore";
 import { getStorage, FirebaseStorage } from "firebase/storage";
 import { getAnalytics, isSupported } from "firebase/analytics";
@@ -36,8 +44,29 @@ if (hasValidConfig) {
 // across restarts in such environments).
 setLogLevel("error");
 
-// Firebase services - only initialize if app exists
-export const auth: Auth | null = app ? getAuth(app) : null;
+// Firebase services - only initialize if app exists.
+// Persistence fallback chain: IndexedDB → localStorage → sessionStorage →
+// in-memory. Environments that block IndexedDB (incognito, cleared-on-exit
+// site data, privacy extensions) would otherwise fail the first sign-in
+// attempt while writing the credential, then succeed on retry once the SDK
+// falls back — the array makes the fallback explicit and immediate.
+function createAuth(appInstance: FirebaseApp): Auth {
+  if (typeof window === "undefined") return getAuth(appInstance);
+  try {
+    return initializeAuth(appInstance, {
+      persistence: [
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+        inMemoryPersistence,
+      ],
+    });
+  } catch {
+    // Auth already initialized for this app (e.g. HMR module re-eval)
+    return getAuth(appInstance);
+  }
+}
+export const auth: Auth | null = app ? createAuth(app) : null;
 export const db: Firestore | null = app ? getFirestore(app) : null;
 export const storage: FirebaseStorage | null = app ? getStorage(app) : null;
 
